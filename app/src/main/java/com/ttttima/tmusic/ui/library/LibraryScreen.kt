@@ -43,6 +43,7 @@ import com.ttttima.tmusic.ui.components.TmusicScreen
 import com.ttttima.tmusic.ui.components.TmusicSheet
 import com.ttttima.tmusic.ui.components.TmusicTextField
 import com.ttttima.tmusic.ui.components.TrackCover
+import com.ttttima.tmusic.ui.components.glassTile
 import com.ttttima.tmusic.ui.components.TrackRow
 import com.ttttima.tmusic.ui.imports.ImportsSheet
 import com.ttttima.tmusic.ui.imports.ImportsSummaryRow
@@ -161,10 +162,12 @@ fun LibraryScreen(
 private fun SortOption(label: String, selected: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
+            .padding(vertical = 3.dp)
             .fillMaxWidth()
+            .glassTile(selected)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 4.dp),
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

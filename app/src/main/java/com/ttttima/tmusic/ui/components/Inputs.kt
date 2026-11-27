@@ -84,7 +84,7 @@ fun TmusicTextField(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 44.dp)
-                    .background(TmusicColors.Surface, FieldShape)
+                    .background(TmusicColors.GlassTile, FieldShape)
                     .border(1.dp, border, FieldShape)
                     .padding(start = 12.dp, end = if (trailing != null) 0.dp else 12.dp),
                 verticalAlignment = Alignment.CenterVertically,

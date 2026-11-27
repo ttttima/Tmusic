@@ -104,7 +104,7 @@ fun SecondaryButton(
         modifier = modifier,
         enabled = enabled,
         icon = icon,
-        background = Color.Transparent,
+        background = TmusicColors.GlassButton, // frosted pill, never a bare outline
         border = TmusicColors.Border,
         content = TmusicColors.TextPrimary,
         indication = BrightnessIndication.Light,
@@ -133,8 +133,11 @@ fun TertiaryButton(
             .dimWhenDisabled(enabled)
             .height(ButtonHeight)
             .clip(CircleShape)
-            .buttonClick(enabled, interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 8.dp),
+            // A faint frosted pill so the button's area is visible, not bare text.
+            .background(TmusicColors.GlassTile)
+            .glassEdge(CircleShape)
+            .buttonClick(enabled, interaction, indication = BrightnessIndication.Light, onClick = onClick)
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -162,7 +165,7 @@ private fun ButtonBase(
             .height(ButtonHeight)
             .clip(CircleShape)
             .background(background)
-            .then(if (border != null) Modifier.border(1.dp, border, CircleShape) else Modifier)
+            .then(if (border != null) Modifier.glassEdge(CircleShape) else Modifier)
             .buttonClick(enabled, remember { MutableInteractionSource() }, indication, onClick)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -173,7 +176,10 @@ private fun ButtonBase(
     }
 }
 
-/** 48dp touch target, 36dp circular press highlight. Always pass a content description. */
+/**
+ * 48dp touch target on a 36dp frosted-glass disc, so the button's area is always visible. Active
+ * buttons (shuffle on, current state) get a brighter disc. Always pass a content description.
+ */
 @Composable
 fun TmusicIconButton(
     icon: ImageVector,
@@ -189,12 +195,19 @@ fun TmusicIconButton(
         tween(PressMillis),
         label = "iconTint",
     )
+    val disc by animateColorAsState(
+        if (active) TmusicColors.GlassButtonActive else TmusicColors.GlassButton,
+        tween(PressMillis),
+        label = "iconDisc",
+    )
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
             .dimWhenDisabled(enabled)
             .size(36.dp)
             .clip(CircleShape)
+            .background(disc)
+            .glassEdge(CircleShape)
             .buttonClick(enabled, remember { MutableInteractionSource() }, BrightnessIndication.Light, onClick),
         contentAlignment = Alignment.Center,
     ) {

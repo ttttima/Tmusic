@@ -49,6 +49,7 @@ import com.ttttima.tmusic.ui.components.TmusicDialog
 import com.ttttima.tmusic.ui.components.TmusicIcon
 import com.ttttima.tmusic.ui.components.TmusicIcons
 import com.ttttima.tmusic.ui.components.TmusicSheet
+import com.ttttima.tmusic.ui.components.glassTile
 import com.ttttima.tmusic.ui.theme.TmusicColors
 import com.ttttima.tmusic.ui.theme.TmusicType
 import kotlinx.coroutines.flow.SharingStarted
@@ -220,12 +221,14 @@ private fun AddToPlaylistSheet(
                 val included = summary.playlist.id in containing
                 Row(
                     Modifier
+                        .padding(vertical = 3.dp)
                         .fillMaxWidth()
+                        .glassTile(selected = included)
                         .clickable(role = Role.Checkbox) {
                             vm.setInPlaylist(summary.playlist.id, track.id, !included)
                         }
-                        .heightIn(min = 52.dp)
-                        .padding(horizontal = 4.dp),
+                        .heightIn(min = 56.dp)
+                        .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {

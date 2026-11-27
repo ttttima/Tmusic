@@ -71,6 +71,14 @@ fun Modifier.frostedGlass(shape: Shape): Modifier {
     return blurred.glassEdge(shape)
 }
 
+private val TileShape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
+
+/** A frosted tile for a menu row or option, so each row reads as its own pane of glass. */
+fun Modifier.glassTile(selected: Boolean = false) = this
+    .clip(TileShape)
+    .background(if (selected) TmusicColors.GlassButtonActive else TmusicColors.GlassTile)
+    .glassEdge(TileShape)
+
 /** Case 3: glass look on the flat page (no blur needed). */
 fun Modifier.glassCard(shape: Shape) = this
     .clip(shape)

@@ -86,7 +86,21 @@ fun TmusicBottomBar(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    TmusicIcon(item.icon, null, tint = color, size = 20.dp)
+                    // The current tab sits on a frosted pill.
+                    val pill by animateColorAsState(
+                        if (selected) TmusicColors.GlassButtonActive else androidx.compose.ui.graphics.Color.Transparent,
+                        tween(PressMillis), label = "navPill",
+                    )
+                    Box(
+                        Modifier
+                            .size(width = 56.dp, height = 30.dp)
+                            .clip(CircleShape)
+                            .background(pill)
+                            .then(if (selected) Modifier.glassEdge(CircleShape) else Modifier),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        TmusicIcon(item.icon, null, tint = color, size = 20.dp)
+                    }
                     Spacer(Modifier.height(4.dp))
                     Text(item.label, style = TmusicType.MonoSmall, color = color, maxLines = 1)
                 }
@@ -178,17 +192,28 @@ fun SheetAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Each menu row is its own frosted tile; the icon sits in a glass disc.
     Row(
         modifier
+            .padding(vertical = 3.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .glassTile()
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 4.dp),
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            TmusicIcon(icon, null, tint = TmusicColors.TextSecondary)
+            Box(
+                Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(TmusicColors.GlassButton)
+                    .glassEdge(CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                TmusicIcon(icon, null, tint = TmusicColors.TextPrimary, size = 18.dp)
+            }
             Spacer(Modifier.width(14.dp))
         }
         Text(label, style = TmusicType.Body, color = TmusicColors.TextPrimary)

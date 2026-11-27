@@ -34,6 +34,12 @@ object TmusicColors {
     /** Sheets/dialogs when the window behind can be blurred, and when it can't. */
     val GlassSheet = Color(0xFF101112).copy(alpha = 0.78f)
     val GlassSheetOpaque = Color(0xFF101112).copy(alpha = 0.97f)
+    /** Frosted area behind buttons, icon buttons and menu rows so none look blank. */
+    val GlassButton = Color.White.copy(alpha = 0.07f)
+    /** Same, for an active/selected control (shuffle on, current tab). */
+    val GlassButtonActive = Color.White.copy(alpha = 0.16f)
+    /** Lighter fill for text-only buttons and menu tiles. */
+    val GlassTile = Color.White.copy(alpha = 0.045f)
     /** Hairline edge: a little brighter at the top, like light catching glass. */
     val GlassEdgeTop = Color.White.copy(alpha = 0.14f)
     val GlassEdgeBottom = Color.White.copy(alpha = 0.04f)

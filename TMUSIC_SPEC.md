@@ -243,6 +243,7 @@ Floating and raised surfaces are frosted glass; everything lives in `ui/componen
 - **Sheets and dialogs** (separate windows Haze can't sample): translucent `GlassSheet` fill plus `BlurBehindWindow()` (Android window blur-behind). Where the device can't blur windows, use `GlassSheetOpaque`.
 - **Cards** on the flat page: `glassCard` — faint white fill, hairline edge brighter at the top (`GlassEdgeTop` → `GlassEdgeBottom`). No blur needed.
 - **Now Playing**: the cover art blurred full-screen behind everything under a dark gradient; labels there use secondary (not tertiary) grey.
+- **Buttons and menus are never blank** (user request): every button shows its area as frosted glass — secondary buttons a `GlassButton` pill, text buttons a `GlassTile` pill, icon buttons a 36dp `GlassButton` disc (`GlassButtonActive` when on/selected). Every menu row (`SheetAction`, sort options, add-to-playlist) is its own `glassTile()` with the icon in a glass disc; the selected bottom tab sits on a glass pill; text fields use a `GlassTile` fill.
 - Blur needs Android 12+; older versions get the tint alone, which must stay readable. Never put text directly on unblurred translucent glass.
 
 ### Type
