@@ -41,8 +41,13 @@ jobs:
 
       - name: Check the APK is signed with the release key
         run: |
+          ls -la app/build/outputs/apk/release/
+          APK=app/build/outputs/apk/release/app-release.apk
+          if [ ! -f "$APK" ]; then echo "No signed app-release.apk (signing config missing?)" >&2; exit 1; fi
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
-          "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -i "Signer #1 certificate DN"
+          echo "Using $APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" 2>&1 | tee apksigner.txt
+          grep -q "CN=Tmusic" apksigner.txt || { echo "APK is not signed with the Tmusic release key" >&2; exit 1; }
 
       - name: Publish release
         env:
