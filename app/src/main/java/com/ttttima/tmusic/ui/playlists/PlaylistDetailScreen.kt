@@ -149,6 +149,7 @@ fun PlaylistDetailScreen(
                         title = track.title,
                         artist = track.artist,
                         duration = formatDuration(track.durationMs),
+                        cover = { com.ttttima.tmusic.ui.components.TrackCover(track.coverPath) },
                         modifier = Modifier.background(bg),
                         showDivider = !isDragging,
                         onClick = { /* Playback arrives in Phase 5. */ },

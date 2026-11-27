@@ -12,8 +12,9 @@ fun formatDuration(ms: Long): String {
     else String.format(Locale.US, "%d:%02d", m, s)
 }
 
-/** 6h 12m, or 12m. */
+/** 6h 12m, 12m, or 21s when under a minute. */
 fun formatTotal(ms: Long): String {
+    if (ms in 1 until 60_000) return "${(ms + 999) / 1000}s"
     val minutes = (ms / 60_000).coerceAtLeast(0)
     val h = minutes / 60
     val m = minutes % 60

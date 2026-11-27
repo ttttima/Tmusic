@@ -47,7 +47,4 @@ class LibraryRepository(private val db: TmusicDatabase) {
     suspend fun removeFromPlaylist(playlistId: Long, trackId: Long) = playlists.removeTrack(playlistId, trackId)
     suspend fun reorderPlaylist(playlistId: Long, orderedTrackIds: List<Long>) =
         playlists.reorder(playlistId, orderedTrackIds)
-
-    /** Debug-only helper for Phase 2; removed when real imports land in Phase 3. */
-    suspend fun insertTrack(track: Track): Long = tracks.insert(track)
 }

@@ -40,6 +40,12 @@ android {
 
     // Exported Room schemas double as migration test fixtures.
     sourceSets["androidTest"].assets.directories.add("$projectDir/schemas")
+
+    // youtubedl-android runs Python and ffmpeg from native libs that must exist as real files on
+    // disk, so they can't stay compressed inside the APK. Pairs with extractNativeLibs in the manifest.
+    packaging {
+        jniLibs { useLegacyPackaging = true }
+    }
 }
 
 ksp {
@@ -66,6 +72,10 @@ dependencies {
     implementation(libs.reorderable)
     // Pinned so the app and kotlinx-coroutines-test in androidTest agree on one coroutines version.
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.youtubedl.library)
+    implementation(libs.youtubedl.ffmpeg)
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.coil.compose)
 
     testImplementation(libs.junit)
 

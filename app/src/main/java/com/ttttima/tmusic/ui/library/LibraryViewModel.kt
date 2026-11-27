@@ -2,7 +2,6 @@ package com.ttttima.tmusic.ui.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ttttima.tmusic.BuildConfig
 import com.ttttima.tmusic.appViewModelFactory
 import com.ttttima.tmusic.data.LibraryRepository
 import com.ttttima.tmusic.data.SettingsStore
@@ -15,7 +14,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 data class LibraryUiState(
     val loaded: Boolean = false,
@@ -57,40 +55,8 @@ class LibraryViewModel(
         viewModelScope.launch { settings.setLibrarySort(sort) }
     }
 
-    /** Debug builds only: fills the library so the UI can be exercised before imports exist. */
-    fun addSampleTracks() {
-        if (!BuildConfig.DEBUG) return
-        viewModelScope.launch {
-            val now = System.currentTimeMillis()
-            SAMPLES.forEachIndexed { i, (title, artist, seconds) ->
-                library.insertTrack(
-                    Track(
-                        sourceId = "sample-${UUID.randomUUID()}",
-                        sourceUrl = "",
-                        title = title,
-                        artist = artist,
-                        filePath = "",
-                        durationMs = seconds * 1000L,
-                        addedAt = now - i * 60_000L,
-                    ),
-                )
-            }
-        }
-    }
-
     companion object {
         val Factory = appViewModelFactory { LibraryViewModel(it.library, it.settings) }
-
-        private val SAMPLES = listOf(
-            Triple("Midnight drive (sped up)", "@nightcore.daily", 134),
-            Triple("original sound", "@lofi.room", 58),
-            Triple("Glass houses", "Aurora Vale", 201),
-            Triple("Summer static", "@beachtapes", 47),
-            Triple("Neon rain", "Kite Theory", 172),
-            Triple("Slowed + reverb", "@afterhours", 95),
-            Triple("Paper planes", "Mira Sol", 188),
-            Triple("Bassline test 04", "@studio.notes", 33),
-        )
     }
 }
 

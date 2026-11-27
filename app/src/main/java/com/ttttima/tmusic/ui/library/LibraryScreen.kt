@@ -28,43 +28,57 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.ttttima.tmusic.BuildConfig
 import com.ttttima.tmusic.data.TrackSort
 import com.ttttima.tmusic.data.db.Track
 import com.ttttima.tmusic.ui.common.countAndTotal
 import com.ttttima.tmusic.ui.common.formatDuration
 import com.ttttima.tmusic.ui.components.Gutter
-import com.ttttima.tmusic.ui.components.SecondaryButton
+import com.ttttima.tmusic.ui.components.PrimaryButton
 import com.ttttima.tmusic.ui.components.TmusicIcon
 import com.ttttima.tmusic.ui.components.TmusicIconButton
 import com.ttttima.tmusic.ui.components.TmusicIcons
 import com.ttttima.tmusic.ui.components.TmusicScreen
 import com.ttttima.tmusic.ui.components.TmusicSheet
 import com.ttttima.tmusic.ui.components.TmusicTextField
+import com.ttttima.tmusic.ui.components.TrackCover
 import com.ttttima.tmusic.ui.components.TrackRow
+import com.ttttima.tmusic.ui.imports.ImportsSheet
+import com.ttttima.tmusic.ui.imports.ImportsSummaryRow
+import com.ttttima.tmusic.ui.imports.ImportsViewModel
+import com.ttttima.tmusic.ui.imports.PasteLinkSheet
 import com.ttttima.tmusic.ui.theme.TmusicColors
 import com.ttttima.tmusic.ui.theme.TmusicType
 import com.ttttima.tmusic.ui.tracks.TrackActionsHost
 
 @Composable
-fun LibraryScreen(vm: LibraryViewModel = viewModel(factory = LibraryViewModel.Factory)) {
+fun LibraryScreen(
+    vm: LibraryViewModel = viewModel(factory = LibraryViewModel.Factory),
+    importsVm: ImportsViewModel = viewModel(factory = ImportsViewModel.Factory),
+) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val jobs by importsVm.jobs.collectAsStateWithLifecycle()
     var search by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(vm.queryText.value)) }
     var actionsFor by remember { mutableStateOf<Track?>(null) }
     var showSort by remember { mutableStateOf(false) }
+    var showPaste by remember { mutableStateOf(false) }
+    var showImports by remember { mutableStateOf(false) }
 
     TmusicScreen(
         title = "Library",
         supporting = if (state.loaded) countAndTotal(state.totalCount, state.totalMs) else null,
         actions = {
-            if (BuildConfig.DEBUG) {
-                TmusicIconButton(TmusicIcons.Note, "Add sample tracks (debug)", onClick = vm::addSampleTracks)
-            }
             TmusicIconButton(TmusicIcons.Sort, "Sort: ${state.sort.label}", onClick = { showSort = true })
+            TmusicIconButton(TmusicIcons.Add, "Add from TikTok link", onClick = { showPaste = true })
         },
     ) {
+        ImportsSummaryRow(
+            jobs = jobs,
+            onClick = { showImports = true },
+            modifier = Modifier.padding(start = Gutter, end = Gutter, bottom = 12.dp),
+        )
+
         if (state.loaded && state.totalCount == 0) {
-            EmptyLibrary(onAddSamples = if (BuildConfig.DEBUG) vm::addSampleTracks else null)
+            EmptyLibrary(onPaste = { showPaste = true })
         } else {
             TmusicTextField(
                 value = search,
@@ -100,6 +114,7 @@ fun LibraryScreen(vm: LibraryViewModel = viewModel(factory = LibraryViewModel.Fa
                         title = track.title,
                         artist = track.artist,
                         duration = formatDuration(track.durationMs),
+                        cover = { TrackCover(track.coverPath) },
                         onClick = { /* Playback arrives in Phase 5. */ },
                         onLongClick = { actionsFor = track },
                         trailing = {
@@ -114,6 +129,12 @@ fun LibraryScreen(vm: LibraryViewModel = viewModel(factory = LibraryViewModel.Fa
 
     TrackActionsHost(track = actionsFor, onDismiss = { actionsFor = null })
 
+    if (showPaste) {
+        PasteLinkSheet(onDismiss = { showPaste = false }, onImport = importsVm::import)
+    }
+    if (showImports) {
+        ImportsSheet(vm = importsVm, onDismiss = { showImports = false })
+    }
     if (showSort) {
         TmusicSheet(onDismiss = { showSort = false }, title = "Sort by") {
             TrackSort.entries.forEach { option ->
@@ -147,7 +168,7 @@ private fun SortOption(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun EmptyLibrary(onAddSamples: (() -> Unit)?) {
+private fun EmptyLibrary(onPaste: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -157,8 +178,6 @@ private fun EmptyLibrary(onAddSamples: (() -> Unit)?) {
             style = TmusicType.Body,
             color = TmusicColors.TextSecondary,
         )
-        if (onAddSamples != null) {
-            SecondaryButton("Add sample tracks", onClick = onAddSamples, icon = TmusicIcons.Note)
-        }
+        PrimaryButton("Paste a link", onClick = onPaste, icon = TmusicIcons.Link)
     }
 }

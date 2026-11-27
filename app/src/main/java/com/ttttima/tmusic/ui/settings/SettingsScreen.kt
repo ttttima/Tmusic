@@ -15,7 +15,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import com.ttttima.tmusic.BuildConfig
+import com.ttttima.tmusic.appContainer
+import com.ttttima.tmusic.ui.components.SecondaryButton
+import kotlinx.coroutines.launch
 import com.ttttima.tmusic.ui.components.Eyebrow
 import com.ttttima.tmusic.ui.components.Gutter
 import com.ttttima.tmusic.ui.components.TmusicCard
@@ -46,6 +53,7 @@ fun SettingsScreen() {
                 Eyebrow("Library")
                 SettingRow("Storage used", storage ?: "…", mono = true)
             }
+            ExtractorCard()
             Text(
                 "Tmusic keeps everything on this phone. Audio is saved for your own listening.",
                 style = TmusicType.Label,
@@ -61,6 +69,50 @@ private fun SettingRow(label: String, value: String, mono: Boolean = false) {
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = TmusicType.Body, color = TmusicColors.TextPrimary, modifier = Modifier.weight(1f))
         Text(value, style = if (mono) TmusicType.Mono else TmusicType.Body, color = TmusicColors.TextSecondary)
+    }
+}
+
+/** "Update extractor": runs the yt-dlp self-update on demand and shows its version. */
+@Composable
+private fun ExtractorCard() {
+    val context = LocalContext.current
+    val container = context.appContainer
+    val scope = rememberCoroutineScope()
+    var version by remember { mutableStateOf(container.extractor.version() ?: "Bundled") }
+    var status by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+    TmusicCard(Modifier.fillMaxWidth()) {
+        Eyebrow("Extractor")
+        SettingRow("yt-dlp", version, mono = true)
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                status ?: "Updates itself daily. Update now if imports start failing.",
+                style = TmusicType.Label,
+                color = TmusicColors.TextSecondary,
+                modifier = Modifier.weight(1f),
+            )
+            SecondaryButton(
+                if (busy) "Updating…" else "Update",
+                enabled = !busy,
+                onClick = {
+                    busy = true
+                    scope.launch {
+                        status = try {
+                            when (container.extractor.update()) {
+                                "ALREADY_UP_TO_DATE" -> "Already up to date."
+                                "DONE" -> "Updated."
+                                else -> "Update finished."
+                            }
+                        } catch (e: Exception) {
+                            "Couldn't update. Check your connection."
+                        }
+                        version = container.extractor.version() ?: version
+                        busy = false
+                    }
+                },
+            )
+        }
     }
 }
 
