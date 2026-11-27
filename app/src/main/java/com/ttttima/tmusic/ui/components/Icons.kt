@@ -73,6 +73,7 @@ object TmusicIcons {
     val Close = line("close") { moveTo(6f, 6f); lineTo(18f, 18f); moveTo(18f, 6f); lineTo(6f, 18f) }
     val Check = line("check") { moveTo(5f, 12.5f); lineTo(10f, 17.5f); lineTo(19f, 7f) }
     val ChevronDown = line("chevron_down") { moveTo(6f, 9f); lineTo(12f, 15f); lineTo(18f, 9f) }
+    val Back = line("back") { moveTo(15f, 5f); lineTo(8f, 12f); lineTo(15f, 19f) }
     val Speed = line("speed") {
         moveTo(4.5f, 17f); arcTo(8f, 8f, 0f, true, true, 19.5f, 17f)
         moveTo(12f, 14f); lineTo(16f, 9f)

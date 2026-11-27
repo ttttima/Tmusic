@@ -5,7 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.ttttima.tmusic.ui.gallery.GalleryScreen
+import com.ttttima.tmusic.ui.TmusicNavHost
 import com.ttttima.tmusic.ui.theme.TmusicTheme
 
 class MainActivity : ComponentActivity() {
@@ -16,6 +16,6 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
-        setContent { TmusicTheme { GalleryScreen() } }
+        setContent { TmusicTheme { TmusicNavHost() } }
     }
 }

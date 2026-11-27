@@ -148,7 +148,10 @@ fun TmusicSheet(
                     .background(TmusicColors.Border),
             )
             if (title != null) {
-                Text(title, style = TmusicType.SectionHeading, color = TmusicColors.TextPrimary)
+                Text(
+                    title, style = TmusicType.SectionHeading, color = TmusicColors.TextPrimary,
+                    maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
                 Spacer(Modifier.height(16.dp))
             }
             content()

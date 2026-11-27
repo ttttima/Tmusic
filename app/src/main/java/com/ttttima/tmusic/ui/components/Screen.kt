@@ -73,6 +73,7 @@ fun TmusicScreen(
     supporting: String? = null,
     eyebrow: String? = null,
     onTitleClick: (() -> Unit)? = null,
+    onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -82,8 +83,19 @@ fun TmusicScreen(
             .background(TmusicColors.Background)
             .windowInsetsPadding(WindowInsets.statusBars),
     ) {
+        if (onBack != null) {
+            TmusicIconButton(
+                TmusicIcons.Back, "Back", onClick = onBack,
+                modifier = Modifier.padding(start = Gutter - 14.dp, top = 4.dp),
+            )
+        }
         Reveal {
-            Column(Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter - 8.dp, top = 40.dp, bottom = 20.dp)) {
+            Column(
+                Modifier.fillMaxWidth().padding(
+                    start = Gutter, end = Gutter - 8.dp,
+                    top = if (onBack != null) 8.dp else 40.dp, bottom = 20.dp,
+                ),
+            ) {
                 if (eyebrow != null) {
                     Eyebrow(eyebrow)
                     Spacer(Modifier.height(8.dp))

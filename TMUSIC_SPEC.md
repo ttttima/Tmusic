@@ -321,9 +321,10 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
   Checks: build succeeds; no Material default purple or ripple visible anywhere; gallery screenshot attached or described.
   > Note: everything lives in `ui/theme` and `ui/components`. Ripples are off globally (`LocalRippleConfiguration provides null`, `LocalIndication provides BrightnessIndication.Light`). Icons are hand-drawn in `TmusicIcons`; add new ones there in the same 1.5-stroke style rather than pulling in an icon library. `TmusicSheet` draws its own border and handle — don't pass a border modifier to `ModalBottomSheet`. Vertical EQ sliders grab vertical drags, so don't put them inside a vertically scrolling container in the EQ sheet.
 
-- [ ] **Phase 2 — Data and library UI.**
+- [x] **Phase 2 — Data and library UI.**
   Room entities, DAOs, repositories, `AppContainer`. Library, Playlists, and Playlist detail screens working against the database, with a debug-only "add fake tracks" action so the UI can be exercised. Rename, delete, search, sort, add to playlist, reorder.
   Checks: build succeeds; DAO tests for playlist ordering and cascade delete pass; reordering survives an app restart.
+  > Note: DAO tests run on the emulator with `.\gradlew.bat :app:connectedDebugAndroidTest` (this uninstalls the app afterwards). `kotlinx-coroutines-android` is pinned in the app so it matches `kotlinx-coroutines-test`; bump both together. Track overflow actions live in `ui/tracks/TrackActions.kt` and are shared by Library and Playlist detail — add Speed/Equalizer entries there in Phase 6. Tapping a track and the Play/Shuffle buttons are deliberate no-ops until Phase 5. ImportJob DAO already exists for Phase 3. A reusable adb UI driver pattern (tap by text/content-desc via `uiautomator dump`) works well for on-emulator checks.
 
 - [ ] **Phase 3 — Import pipeline.**
   `youtubedl-android` + ffmpeg, the extractor from 6.1, ImportJob tracking, the import worker with notifications, the paste-link sheet, the Imports sheet. Remove the fake-tracks action.

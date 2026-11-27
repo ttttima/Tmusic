@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.invalidateDraw
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /** Press feedback duration from the spec: brightness shifts only, 150ms, nothing bounces. */
@@ -53,6 +54,7 @@ private class BrightnessNode(
 
     // Reading pressed.value inside draw() is snapshot-observed, so the animation redraws itself.
     private val pressed = Animatable(0f)
+    private var animation: Job? = null
     private var focused = false
 
     override fun onAttach() {
@@ -66,10 +68,12 @@ private class BrightnessNode(
                     is FocusInteraction.Focus -> { focused = true; invalidateDraw() }
                     is FocusInteraction.Unfocus -> { focused = false; invalidateDraw() }
                 }
+                // Always restart toward the latest target. Comparing against targetValue here was
+                // racy: a quick tap delivers Release before the Press animation has started, and
+                // the highlight then stuck at full strength.
                 val target = if (pressCount > 0) 1f else 0f
-                if (pressed.targetValue != target) {
-                    launch { pressed.animateTo(target, tween(PressMillis, easing = LinearEasing)) }
-                }
+                animation?.cancel()
+                animation = launch { pressed.animateTo(target, tween(PressMillis, easing = LinearEasing)) }
             }
         }
     }
