@@ -6,6 +6,7 @@ import com.ttttima.tmusic.data.SettingsStore
 import com.ttttima.tmusic.data.db.TmusicDatabase
 import com.ttttima.tmusic.data.imports.ImportRepository
 import com.ttttima.tmusic.data.imports.TikTokExtractor
+import com.ttttima.tmusic.playback.PlaybackController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,4 +26,5 @@ class AppContainer(context: Context) {
     val settings = SettingsStore(appContext)
     val extractor = TikTokExtractor(appContext)
     val imports = ImportRepository(appContext, database)
+    val playback = PlaybackController(appContext, appScope)
 }

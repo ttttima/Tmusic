@@ -26,6 +26,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.ttttima.tmusic.ui.theme.TmusicColors
 import com.ttttima.tmusic.ui.theme.TmusicType
@@ -37,6 +40,34 @@ import com.ttttima.tmusic.ui.theme.TmusicType
 
 private val ButtonHeight = 36.dp
 private const val DisabledAlpha = 0.4f
+
+/**
+ * Dims the whole button (fill, border and label) when disabled. A graphicsLayer lambda, so
+ * toggling `enabled` only changes a layer property instead of rebuilding modifier nodes.
+ */
+private fun Modifier.dimWhenDisabled(enabled: Boolean) =
+    graphicsLayer { alpha = if (enabled) 1f else DisabledAlpha }
+
+/**
+ * Click handling that keeps the same clickable/indication configuration whether or not the
+ * button is enabled. Passing `enabled` straight to `clickable` re-created the indication node
+ * when a button went from disabled to enabled, and the button's fill and border then stopped
+ * drawing (seen on the playlist Play button and the paste sheet's Import button). Disabled state
+ * is reported to accessibility through semantics instead, and taps are ignored.
+ */
+private fun Modifier.buttonClick(
+    enabled: Boolean,
+    interaction: MutableInteractionSource,
+    indication: androidx.compose.foundation.Indication?,
+    onClick: () -> Unit,
+) = this
+    .semantics { if (!enabled) disabled() }
+    .clickable(
+        interactionSource = interaction,
+        indication = indication,
+        role = Role.Button,
+        onClick = { if (enabled) onClick() },
+    )
 
 @Composable
 fun PrimaryButton(
@@ -99,16 +130,10 @@ fun TertiaryButton(
     Row(
         modifier = modifier
             .minimumInteractiveComponentSize()
+            .dimWhenDisabled(enabled)
             .height(ButtonHeight)
             .clip(CircleShape)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .alpha(if (enabled) 1f else DisabledAlpha)
+            .buttonClick(enabled, interaction, indication = null, onClick = onClick)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -133,18 +158,12 @@ private fun ButtonBase(
     Row(
         modifier = modifier
             .minimumInteractiveComponentSize()
+            .dimWhenDisabled(enabled)
             .height(ButtonHeight)
             .clip(CircleShape)
             .background(background)
             .then(if (border != null) Modifier.border(1.dp, border, CircleShape) else Modifier)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = indication,
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .alpha(if (enabled) 1f else DisabledAlpha)
+            .buttonClick(enabled, remember { MutableInteractionSource() }, indication, onClick)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
@@ -173,16 +192,10 @@ fun TmusicIconButton(
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
+            .dimWhenDisabled(enabled)
             .size(36.dp)
             .clip(CircleShape)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = BrightnessIndication.Light,
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .alpha(if (enabled) 1f else DisabledAlpha),
+            .buttonClick(enabled, remember { MutableInteractionSource() }, BrightnessIndication.Light, onClick),
         contentAlignment = Alignment.Center,
     ) {
         TmusicIcon(icon, contentDescription, tint = tint, size = iconSize)

@@ -1,13 +1,22 @@
 package com.ttttima.tmusic.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -15,10 +24,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.ttttima.tmusic.appContainer
+import com.ttttima.tmusic.ui.components.EaseOut
 import com.ttttima.tmusic.ui.components.NavItem
 import com.ttttima.tmusic.ui.components.TmusicBottomBar
 import com.ttttima.tmusic.ui.components.TmusicIcons
 import com.ttttima.tmusic.ui.library.LibraryScreen
+import com.ttttima.tmusic.ui.player.MiniPlayer
+import com.ttttima.tmusic.ui.player.NowPlayingScreen
 import com.ttttima.tmusic.ui.playlists.PlaylistDetailScreen
 import com.ttttima.tmusic.ui.playlists.PlaylistsScreen
 import com.ttttima.tmusic.ui.settings.SettingsScreen
@@ -29,6 +42,7 @@ object Routes {
     const val Playlists = "playlists"
     const val PlaylistDetail = "playlist/{id}"
     const val Settings = "settings"
+    const val NowPlaying = "now-playing"
     fun playlist(id: Long) = "playlist/$id"
 }
 
@@ -48,9 +62,15 @@ fun TmusicNavHost() {
         route == Routes.Playlists || route == Routes.PlaylistDetail -> 1
         else -> 0
     }
+    val playback = LocalContext.current.appContainer.playback
+    val player by playback.state.collectAsStateWithLifecycle()
+    // Connect early so the mini player reflects playback that was already running.
+    LaunchedEffect(Unit) { runCatching { playback.connect() } }
+    val onNowPlaying = route == Routes.NowPlaying
 
     Column(Modifier.fillMaxSize().background(TmusicColors.Background)) {
-        // Screens animate their own entry (Reveal), so the host doesn't cross-fade.
+        // Screens animate their own entry (Reveal), so the host doesn't cross-fade. Now Playing
+        // slides up from the mini player with a plain ease-out.
         NavHost(
             navController = nav,
             startDestination = Routes.Library,
@@ -71,18 +91,34 @@ fun TmusicNavHost() {
                 PlaylistDetailScreen(onBack = { nav.popBackStack() })
             }
             composable(Routes.Settings) { SettingsScreen() }
+            composable(
+                Routes.NowPlaying,
+                enterTransition = { slideInVertically(tween(300, easing = EaseOut)) { it / 6 } + fadeIn(tween(300)) },
+                popExitTransition = { slideOutVertically(tween(250, easing = EaseOut)) { it / 6 } + fadeOut(tween(250)) },
+            ) {
+                NowPlayingScreen(controller = playback, onClose = { nav.popBackStack() })
+            }
         }
 
-        TmusicBottomBar(
-            items = Tabs.map { it.second },
-            selectedIndex = selectedTab,
-            onSelect = { index ->
-                nav.navigate(Tabs[index].first) {
-                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-            },
-        )
+        AnimatedVisibility(visible = !onNowPlaying && player.current != null) {
+            MiniPlayer(
+                state = player,
+                controller = playback,
+                onOpen = { nav.navigate(Routes.NowPlaying) { launchSingleTop = true } },
+            )
+        }
+        if (!onNowPlaying) {
+            TmusicBottomBar(
+                items = Tabs.map { it.second },
+                selectedIndex = selectedTab,
+                onSelect = { index ->
+                    nav.navigate(Tabs[index].first) {
+                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+            )
+        }
     }
 }

@@ -23,6 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalContext
+import com.ttttima.tmusic.appContainer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -98,6 +100,8 @@ fun PlaylistDetailScreen(
     var dialog by remember { mutableStateOf(Dialog.None) }
     var actionsFor by remember { mutableStateOf<Track?>(null) }
     val haptics = LocalHapticFeedback.current
+    val playback = LocalContext.current.appContainer.playback
+    val nowPlayingId = playback.state.collectAsStateWithLifecycle().value.current?.trackId
 
     // Local copy so drags feel instant; written back to Room when the drag ends.
     var items by remember { mutableStateOf<List<Track>>(emptyList()) }
@@ -123,9 +127,12 @@ fun PlaylistDetailScreen(
             Modifier.padding(horizontal = Gutter - 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // Playback arrives in Phase 5.
-            PrimaryButton("Play", onClick = {}, icon = TmusicIcons.Play, enabled = false)
-            SecondaryButton("Shuffle", onClick = {}, icon = TmusicIcons.Shuffle, enabled = false)
+            val canPlay = items.isNotEmpty()
+            PrimaryButton("Play", onClick = { playback.play(items, 0, current) }, icon = TmusicIcons.Play, enabled = canPlay)
+            SecondaryButton(
+                "Shuffle", onClick = { playback.play(items, 0, current, shuffle = true) },
+                icon = TmusicIcons.Shuffle, enabled = canPlay,
+            )
         }
         Spacer(Modifier.height(12.dp))
 
@@ -152,7 +159,8 @@ fun PlaylistDetailScreen(
                         cover = { com.ttttima.tmusic.ui.components.TrackCover(track.coverPath) },
                         modifier = Modifier.background(bg),
                         showDivider = !isDragging,
-                        onClick = { /* Playback arrives in Phase 5. */ },
+                        active = track.id == nowPlayingId,
+                        onClick = { playback.play(items, items.indexOf(track), current) },
                         onLongClick = { actionsFor = track },
                         trailing = {
                             Row {

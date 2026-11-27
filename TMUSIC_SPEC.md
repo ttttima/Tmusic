@@ -336,9 +336,10 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
   Checks: URL-parsing unit tests pass; `adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "<text containing a TikTok link>" -n com.ttttima.tmusic/.ShareReceiverActivity` results in an import. Sharing from the real TikTok app goes under "needs the user to test".
   > Note: 11 link tests pass. The adb share of "look at this! https://www.tiktok.com/@pokemonlife22/video/7059698374567611694 #fyp" imported in ~12 s; the receiver finishes instantly and the previous app stays on top. **Needs the user to test:** sharing from the real TikTok app on a phone (Share → More/Tmusic).
 
-- [ ] **Phase 5 — Playback.**
+- [x] **Phase 5 — Playback.**
   `PlaybackService`, media session, notification controls, queue with playlist context, mini player, Now Playing, shuffle/repeat, audio focus, headphone unplug.
   Checks: build succeeds; playback continues with the app in the background and the screen off; notification controls work; playing from a playlist records that playlist as context.
+  > Note: on the emulator, position kept advancing with the app in the background and the screen off (2.9 s → 6.1 s); media pause/play keys drive the session; Media3's foreground media notification has 2 actions; logcat tag `TmusicPlayback` shows `context=-1 (Library)` vs `context=1 (Road trip)`. Playlist context travels in each MediaItem's `mediaMetadata.extras` (`PlaybackController.EXTRA_PLAYLIST_ID`) — Phase 6 reads it in the service. Fixed a component bug: buttons that went disabled → enabled stopped drawing their fill/border; `Buttons.kt` now keeps one clickable config and dims via graphicsLayer. **Needs the user to test:** headphone-unplug pause and audio-focus behaviour on a real phone. The emulator loads its boot snapshot on start, so its app data resets between emulator launches.
 
 - [ ] **Phase 6 — Speed and equalizer.**
   Section 6.3: per-track speed and pitch, platform equalizer, per-track and per-playlist EQ, the override rule, both sheets.

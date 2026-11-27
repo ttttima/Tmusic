@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.platform.LocalContext
+import com.ttttima.tmusic.appContainer
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,6 +59,8 @@ fun LibraryScreen(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val jobs by importsVm.jobs.collectAsStateWithLifecycle()
+    val playback = LocalContext.current.appContainer.playback
+    val nowPlayingId = playback.state.collectAsStateWithLifecycle().value.current?.trackId
     var search by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(vm.queryText.value)) }
     var actionsFor by remember { mutableStateOf<Track?>(null) }
     var showSort by remember { mutableStateOf(false) }
@@ -109,13 +113,15 @@ fun LibraryScreen(
             }
 
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-                items(state.tracks, key = { it.id }) { track ->
+                itemsIndexed(state.tracks, key = { _, t -> t.id }) { index, track ->
                     TrackRow(
                         title = track.title,
                         artist = track.artist,
                         duration = formatDuration(track.durationMs),
                         cover = { TrackCover(track.coverPath) },
-                        onClick = { /* Playback arrives in Phase 5. */ },
+                        active = track.id == nowPlayingId,
+                        // Plays the list as currently shown (search + sort), with no playlist context.
+                        onClick = { playback.play(state.tracks, index, fromPlaylist = null) },
                         onLongClick = { actionsFor = track },
                         trailing = {
                             TmusicIconButton(TmusicIcons.More, "More options for ${track.title}", onClick = { actionsFor = track })
