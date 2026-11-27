@@ -88,7 +88,7 @@ class PlaylistDetailViewModel(
     }
 }
 
-private enum class Dialog { None, Menu, Rename, Delete }
+private enum class Dialog { None, Menu, Rename, Delete, Equalizer }
 
 @Composable
 fun PlaylistDetailScreen(
@@ -118,7 +118,9 @@ fun PlaylistDetailScreen(
     TmusicScreen(
         title = current?.name ?: "",
         eyebrow = "Playlist",
-        supporting = tracks?.let { list -> countAndTotal(list.size, list.sumOf { it.durationMs }) },
+        supporting = tracks?.let { list ->
+            countAndTotal(list.size, list.sumOf { it.durationMs }) + if (current?.eqEnabled == true) "  ·  EQ" else ""
+        },
         onTitleClick = { dialog = Dialog.Rename },
         onBack = onBack,
         actions = { TmusicIconButton(TmusicIcons.More, "Playlist options", onClick = { dialog = Dialog.Menu }) },
@@ -195,8 +197,13 @@ fun PlaylistDetailScreen(
         Dialog.None -> Unit
         Dialog.Menu -> TmusicSheet(onDismiss = { dialog = Dialog.None }, title = current?.name) {
             SheetAction("Rename", TmusicIcons.Edit, onClick = { dialog = Dialog.Rename })
+            SheetAction("Equalizer", TmusicIcons.Equalizer, onClick = { dialog = Dialog.Equalizer })
             SheetAction("Delete playlist", TmusicIcons.Trash, onClick = { dialog = Dialog.Delete })
         }
+        Dialog.Equalizer -> com.ttttima.tmusic.ui.tracks.EqualizerSheet(
+            com.ttttima.tmusic.ui.tracks.EqTarget.ForPlaylist(vm.playlistId),
+            onDismiss = { dialog = Dialog.None },
+        )
         Dialog.Rename -> TextInputDialog(
             title = "Rename playlist",
             label = "Name",

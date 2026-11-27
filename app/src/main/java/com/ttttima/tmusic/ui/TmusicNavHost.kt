@@ -96,7 +96,11 @@ fun TmusicNavHost() {
                 enterTransition = { slideInVertically(tween(300, easing = EaseOut)) { it / 6 } + fadeIn(tween(300)) },
                 popExitTransition = { slideOutVertically(tween(250, easing = EaseOut)) { it / 6 } + fadeOut(tween(250)) },
             ) {
-                NowPlayingScreen(controller = playback, onClose = { nav.popBackStack() })
+                NowPlayingScreen(
+                    controller = playback,
+                    onClose = { nav.popBackStack() },
+                    extraControls = { com.ttttima.tmusic.ui.tracks.NowPlayingAudioControls() },
+                )
             }
         }
 

@@ -92,7 +92,7 @@ class TrackActionsViewModel(private val library: LibraryRepository) : ViewModel(
     }
 }
 
-private enum class Mode { Menu, Rename, AddToPlaylist, NewPlaylist, ConfirmDelete }
+private enum class Mode { Menu, Rename, AddToPlaylist, NewPlaylist, ConfirmDelete, Speed, Equalizer }
 
 /**
  * Shows the overflow menu for [track] and whatever it leads to (rename dialog, add-to-playlist
@@ -114,6 +114,8 @@ fun TrackActionsHost(
         Mode.Menu -> TmusicSheet(onDismiss = onDismiss, title = track.title) {
             SheetAction("Rename", TmusicIcons.Edit, onClick = { mode = Mode.Rename })
             SheetAction("Add to playlist", TmusicIcons.Playlists, onClick = { mode = Mode.AddToPlaylist })
+            SheetAction("Speed", TmusicIcons.Speed, onClick = { mode = Mode.Speed })
+            SheetAction("Equalizer", TmusicIcons.Equalizer, onClick = { mode = Mode.Equalizer })
             if (fromPlaylist != null) {
                 SheetAction("Remove from ${fromPlaylist.name}", TmusicIcons.Close, onClick = {
                     vm.removeFromPlaylist(fromPlaylist.id, track.id)
@@ -154,6 +156,10 @@ fun TrackActionsHost(
             onDismiss = onDismiss,
             onConfirm = { name -> vm.createPlaylistAndAdd(name, track.id); onDismiss() },
         )
+
+        Mode.Speed -> SpeedSheet(trackId = track.id, onDismiss = onDismiss)
+
+        Mode.Equalizer -> EqualizerSheet(EqTarget.ForTrack(track.id), onDismiss = onDismiss)
 
         Mode.ConfirmDelete -> ConfirmDialog(
             title = "Delete track?",
