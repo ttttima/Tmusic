@@ -30,6 +30,22 @@
             </intent-filter>
         </activity>
 
+        <!-- Share target (spec 6.2): TikTok shares a video as text/plain. Invisible and instant. -->
+        <activity
+            android:name=".ShareReceiverActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:label="@string/share_label"
+            android:theme="@style/Theme.Tmusic.Invisible">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <!-- WorkManager's foreground service must declare the type our import worker uses. -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"

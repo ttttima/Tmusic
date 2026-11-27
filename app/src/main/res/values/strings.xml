@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Tmusic</string>
+    <!-- Name shown in the system share sheet. -->
+    <string name="share_label">Tmusic</string>
 </resources>

@@ -331,9 +331,10 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
   Checks: build succeeds; pasting a real public TikTok link produces a playable audio file in `filesDir/audio` and a Track row with sensible title/artist/cover; importing the same link again reports a duplicate; a nonsense URL produces a FAILED job with a readable message. Report the resulting file's codec and bitrate.
   > Note: verified on the emulator with `https://www.tiktok.com/@hankgreen1/video/7047596209028074758` → `files/audio/<id>.mp3`, MP3 128 kbps 44.1 kHz stereo, cover jpg, ~12 s. TikTok offers a dedicated `audio` format (the post's sound file) plus AAC inside each video format, all without a listed bitrate; `bestaudio` picks the sound file and keeps it byte-for-byte, so the extension is whatever TikTok serves (mp3 here, m4a elsewhere) — never re-encode. Debug builds log every offered format under tag `TmusicImport` during the metadata step. From this machine's IP TikTok refuses some posts (e.g. `@tatemcrae/video/7107337212743830830`) with "Your IP address is blocked" — it uses the same message for non-existent ids, so the app shows a neutral message. yt-dlp also warns that browser impersonation isn't available on Android; harmless so far. Debug APK is ~118 MB (two ABIs + Python + ffmpeg). Playback-related clicks remain no-ops until Phase 5.
 
-- [ ] **Phase 4 — Share target.**
+- [x] **Phase 4 — Share target.**
   `ShareReceiverActivity` and URL parsing from 6.2.
   Checks: URL-parsing unit tests pass; `adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "<text containing a TikTok link>" -n com.ttttima.tmusic/.ShareReceiverActivity` results in an import. Sharing from the real TikTok app goes under "needs the user to test".
+  > Note: 11 link tests pass. The adb share of "look at this! https://www.tiktok.com/@pokemonlife22/video/7059698374567611694 #fyp" imported in ~12 s; the receiver finishes instantly and the previous app stays on top. **Needs the user to test:** sharing from the real TikTok app on a phone (Share → More/Tmusic).
 
 - [ ] **Phase 5 — Playback.**
   `PlaybackService`, media session, notification controls, queue with playlist context, mini player, Now Playing, shuffle/repeat, audio focus, headphone unplug.
