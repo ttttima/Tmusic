@@ -5,7 +5,6 @@
   edge) so it stays clear of circular and squircle launcher masks (safe zone is 66dp).
 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/ic_launcher_disc" />
     <item
         android:bottom="32dp"
         android:left="32dp"
@@ -16,6 +15,6 @@
             android:filter="true"
             android:gravity="fill"
             android:src="@drawable/ic_sound_wave"
-            android:tint="#FFF7F8F8" />
+            android:tint="#FF000000" />
     </item>
 </layer-list>
