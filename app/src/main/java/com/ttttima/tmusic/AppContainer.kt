@@ -27,6 +27,7 @@ class AppContainer(context: Context) {
     val extractor = TikTokExtractor(appContext)
     val imports = ImportRepository(appContext, database)
     val playback = PlaybackController(appContext, appScope)
+    val updates = com.ttttima.tmusic.data.update.UpdateManager(appContext, appScope)
 
     /** Published by PlaybackService once it has an audio session; null until then. */
     val equalizerInfo = kotlinx.coroutines.flow.MutableStateFlow<com.ttttima.tmusic.playback.EqDeviceInfo?>(null)

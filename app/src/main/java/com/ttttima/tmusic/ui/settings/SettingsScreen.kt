@@ -23,6 +23,8 @@ import com.ttttima.tmusic.BuildConfig
 import com.ttttima.tmusic.appContainer
 import com.ttttima.tmusic.ui.components.SecondaryButton
 import kotlinx.coroutines.launch
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ttttima.tmusic.data.update.UpdateState
 import com.ttttima.tmusic.ui.components.Eyebrow
 import com.ttttima.tmusic.ui.components.Gutter
 import com.ttttima.tmusic.ui.components.TmusicCard
@@ -45,10 +47,7 @@ fun SettingsScreen() {
             Modifier.fillMaxWidth().padding(horizontal = Gutter),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            TmusicCard(Modifier.fillMaxWidth()) {
-                Eyebrow("App")
-                SettingRow("Version", BuildConfig.VERSION_NAME, mono = true)
-            }
+            UpdatesCard()
             TmusicCard(Modifier.fillMaxWidth()) {
                 Eyebrow("Library")
                 SettingRow("Storage used", storage ?: "…", mono = true)
@@ -69,6 +68,31 @@ private fun SettingRow(label: String, value: String, mono: Boolean = false) {
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = TmusicType.Body, color = TmusicColors.TextPrimary, modifier = Modifier.weight(1f))
         Text(value, style = if (mono) TmusicType.Mono else TmusicType.Body, color = TmusicColors.TextSecondary)
+    }
+}
+
+/** Current version and "Check for updates" (spec 6.4). Found updates open the update dialog. */
+@Composable
+private fun UpdatesCard() {
+    val updates = LocalContext.current.appContainer.updates
+    val state by updates.state.collectAsStateWithLifecycle()
+    val status = when (val s = state) {
+        UpdateState.Checking -> "Checking…"
+        UpdateState.UpToDate -> "You're on the latest version."
+        is UpdateState.Failed -> s.message
+        else -> "Tmusic checks for updates every time it opens."
+    }
+    TmusicCard(Modifier.fillMaxWidth()) {
+        Eyebrow("App")
+        SettingRow("Version", BuildConfig.VERSION_NAME, mono = true)
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(status, style = TmusicType.Label, color = TmusicColors.TextSecondary, modifier = Modifier.weight(1f))
+            SecondaryButton(
+                "Check for updates",
+                enabled = state != UpdateState.Checking,
+                onClick = { updates.check(userInitiated = true) },
+            )
+        }
     }
 }
 

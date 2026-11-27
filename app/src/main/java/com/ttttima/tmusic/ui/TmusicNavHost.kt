@@ -66,6 +66,11 @@ fun TmusicNavHost() {
     val player by playback.state.collectAsStateWithLifecycle()
     // Connect early so the mini player reflects playback that was already running.
     LaunchedEffect(Unit) { runCatching { playback.connect() } }
+    // Spec 6.4: check GitHub on every launch. Skipped in debug builds, which are always "older"
+    // than any release and can't be updated by a release-signed APK anyway.
+    val updates = LocalContext.current.appContainer.updates
+    LaunchedEffect(Unit) { if (!com.ttttima.tmusic.BuildConfig.DEBUG) updates.check(userInitiated = false) }
+    com.ttttima.tmusic.ui.update.UpdateDialogHost(updates)
     val onNowPlaying = route == Routes.NowPlaying
 
     Column(Modifier.fillMaxSize().background(TmusicColors.Background)) {

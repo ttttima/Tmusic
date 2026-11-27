@@ -1,9 +1,29 @@
+import java.util.Properties
+
 plugins {
     // AGP 9 compiles Kotlin itself (built-in Kotlin); only the Compose compiler plugin and KSP are added.
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
+
+// Spec 6.4: the version comes from the release tag (CI passes -PtmusicVersion=v1.4.2).
+// versionCode = major*10000 + minor*100 + patch, mirrored by data/update/Versions.kt.
+val tmusicVersion: String =
+    (findProperty("tmusicVersion") as String?)?.trim()?.removePrefix("v")?.takeIf { it.isNotEmpty() } ?: "0.0.1"
+val tmusicVersionCode: Int = tmusicVersion.substringBefore('-').split('.')
+    .map { it.toIntOrNull() ?: 0 }.let { it + listOf(0, 0, 0) }
+    .let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
+    .coerceAtLeast(1)
+
+// Release signing: keystore.properties locally (git-ignored), environment variables on CI.
+// The same key must sign every release or Android refuses to update installed copies.
+val keystoreProps = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+fun signingValue(property: String, env: String): String? =
+    keystoreProps.getProperty(property)?.takeIf { it.isNotBlank() } ?: System.getenv(env)?.takeIf { it.isNotBlank() }
 
 android {
     namespace = "com.ttttima.tmusic"
@@ -13,9 +33,23 @@ android {
         applicationId = "com.ttttima.tmusic"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.0.1"
+        versionCode = tmusicVersionCode
+        versionName = tmusicVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Public repo the self-updater reads releases from. No token is ever embedded.
+        buildConfigField("String", "UPDATE_REPO", "\"ttttima/Tmusic\"")
+    }
+
+    signingConfigs {
+        create("release") {
+            val store = signingValue("storeFile", "TMUSIC_KEYSTORE_FILE")
+            if (store != null) {
+                storeFile = rootProject.file(store)
+                storePassword = signingValue("storePassword", "TMUSIC_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "TMUSIC_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "TMUSIC_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -25,6 +59,7 @@ android {
         release {
             isMinifyEnabled = false
             ndk { abiFilters += listOf("arm64-v8a") }
+            signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile != null }
         }
     }
 
