@@ -93,9 +93,12 @@ private fun UpdatesCard() {
         is UpdateState.Failed -> s.message
         UpdateState.Idle -> "Updates download and install by themselves."
     }
+    val context = LocalContext.current
+    val autoInstall = remember { selfUpdateReadiness(context) }
     TmusicCard(Modifier.fillMaxWidth()) {
         Eyebrow("App")
         SettingRow("Version", BuildConfig.VERSION_NAME, mono = true)
+        SettingRow("Auto-install", autoInstall)
         // Text above, button below: stays readable at large font sizes.
         Text(status, style = TmusicType.Label, color = TmusicColors.TextSecondary, modifier = Modifier.padding(top = 12.dp))
         SecondaryButton(
@@ -149,6 +152,24 @@ private fun ExtractorCard() {
             )
         }
     }
+}
+
+/**
+ * Whether the next update can install with no taps. Android allows that only when Tmusic is the
+ * app's installer of record or (Android 14+) its update owner, which it becomes after it has
+ * installed one update of itself.
+ */
+private fun selfUpdateReadiness(context: Context): String {
+    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return "Asks each time (Android 11 or older)"
+    val info = runCatching { context.packageManager.getInstallSourceInfo(context.packageName) }.getOrNull()
+        ?: return "Unknown"
+    val self = context.packageName
+    val owner = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        info.updateOwnerPackageName
+    } else {
+        null
+    }
+    return if (info.installingPackageName == self || owner == self) "Ready, no taps" else "Next update asks once"
 }
 
 private fun libraryStorage(context: Context): String {
