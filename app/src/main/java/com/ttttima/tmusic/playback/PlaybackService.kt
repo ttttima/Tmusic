@@ -78,6 +78,16 @@ class PlaybackService : MediaSessionService() {
                 )
             }
 
+            /** A missing or unreadable file shouldn't stop the whole queue: skip to the next one. */
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                Log.w(TAG, "Playback error on ${player.currentMediaItem?.mediaId}: ${error.errorCodeName}", error)
+                if (player.hasNextMediaItem()) {
+                    player.seekToNextMediaItem()
+                    player.prepare()
+                    player.play()
+                }
+            }
+
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
                 attachEqualizer(audioSessionId)
                 lastApplied?.let { (t, p) -> applySettings(t, p) }

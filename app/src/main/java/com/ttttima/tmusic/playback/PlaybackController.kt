@@ -108,6 +108,29 @@ class PlaybackController(private val context: Context, private val scope: Corout
         }
     }
 
+    /** Removes every queue entry for [trackId] (e.g. the track was deleted). */
+    fun removeTrack(trackId: Long) {
+        val c = controller ?: return // nothing queued if we never connected
+        scope.launch(Dispatchers.Main) {
+            for (i in c.mediaItemCount - 1 downTo 0) {
+                if (c.getMediaItemAt(i).mediaId == trackId.toString()) c.removeMediaItem(i)
+            }
+        }
+    }
+
+    /** Updates title/artist of queued entries for [trackId] without interrupting playback. */
+    fun updateTrackMetadata(trackId: Long, title: String, artist: String) {
+        val c = controller ?: return
+        scope.launch(Dispatchers.Main) {
+            for (i in 0 until c.mediaItemCount) {
+                val item = c.getMediaItemAt(i)
+                if (item.mediaId != trackId.toString()) continue
+                val metadata = item.mediaMetadata.buildUpon().setTitle(title).setArtist(artist).build()
+                c.replaceMediaItem(i, item.buildUpon().setMediaMetadata(metadata).build())
+            }
+        }
+    }
+
     /** Current position; cheap enough to poll from the UI while visible. */
     fun positionMs(): Long = controller?.currentPosition ?: 0L
 

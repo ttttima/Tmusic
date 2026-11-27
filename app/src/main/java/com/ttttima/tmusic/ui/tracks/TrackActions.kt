@@ -56,7 +56,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Shared by Library and Playlist detail: everything the track overflow menu can do. */
-class TrackActionsViewModel(private val library: LibraryRepository) : ViewModel() {
+class TrackActionsViewModel(
+    private val library: LibraryRepository,
+    private val playback: com.ttttima.tmusic.playback.PlaybackController,
+) : ViewModel() {
     val playlists = library.observePlaylists()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -64,9 +67,13 @@ class TrackActionsViewModel(private val library: LibraryRepository) : ViewModel(
 
     fun rename(id: Long, title: String, artist: String) {
         viewModelScope.launch { library.renameTrack(id, title, artist) }
+        // Keep the queue (mini player, lock screen) in step with the new name.
+        playback.updateTrackMetadata(id, title.trim(), artist.trim())
     }
 
     fun delete(track: Track) {
+        // Take it out of the queue first so the player never points at a deleted file.
+        playback.removeTrack(track.id)
         viewModelScope.launch { library.deleteTrack(track) }
     }
 
@@ -88,7 +95,7 @@ class TrackActionsViewModel(private val library: LibraryRepository) : ViewModel(
     }
 
     companion object {
-        val Factory = appViewModelFactory { TrackActionsViewModel(it.library) }
+        val Factory = appViewModelFactory { TrackActionsViewModel(it.library, it.playback) }
     }
 }
 

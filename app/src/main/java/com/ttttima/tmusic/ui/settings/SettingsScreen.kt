@@ -15,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -43,8 +45,12 @@ fun SettingsScreen() {
     }
 
     TmusicScreen(title = "Settings") {
+        // Scrolls so nothing is cut off at large system font sizes.
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = Gutter),
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = Gutter, end = Gutter, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             UpdatesCard()
@@ -85,14 +91,14 @@ private fun UpdatesCard() {
     TmusicCard(Modifier.fillMaxWidth()) {
         Eyebrow("App")
         SettingRow("Version", BuildConfig.VERSION_NAME, mono = true)
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(status, style = TmusicType.Label, color = TmusicColors.TextSecondary, modifier = Modifier.weight(1f))
-            SecondaryButton(
-                "Check for updates",
-                enabled = state != UpdateState.Checking,
-                onClick = { updates.check(userInitiated = true) },
-            )
-        }
+        // Text above, button below: stays readable at large font sizes.
+        Text(status, style = TmusicType.Label, color = TmusicColors.TextSecondary, modifier = Modifier.padding(top = 12.dp))
+        SecondaryButton(
+            "Check for updates",
+            enabled = state != UpdateState.Checking,
+            onClick = { updates.check(userInitiated = true) },
+            modifier = Modifier.align(Alignment.End),
+        )
     }
 }
 
@@ -109,15 +115,15 @@ private fun ExtractorCard() {
     TmusicCard(Modifier.fillMaxWidth()) {
         Eyebrow("Extractor")
         SettingRow("yt-dlp", version, mono = true)
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
             Text(
                 status ?: "Updates itself daily. Update now if imports start failing.",
                 style = TmusicType.Label,
                 color = TmusicColors.TextSecondary,
-                modifier = Modifier.weight(1f),
             )
             SecondaryButton(
-                if (busy) "Updating…" else "Update",
+                modifier = Modifier.align(Alignment.End),
+                text = if (busy) "Updating…" else "Update",
                 enabled = !busy,
                 onClick = {
                     busy = true

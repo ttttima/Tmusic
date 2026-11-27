@@ -26,9 +26,13 @@
         android:theme="@style/Theme.Tmusic"
         tools:targetApi="37">
 
+        <!-- Phone-only, portrait layout (tablet/landscape layouts are out of scope in the spec);
+             playback keeps going through rotation either way. -->
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:screenOrientation="portrait"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
