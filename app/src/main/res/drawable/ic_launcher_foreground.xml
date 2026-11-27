@@ -1,20 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  App icon foreground: "Sound wave" by Upnow Graphic (Flaticon, free with attribution), tinted
-  off-white on a frosted disc. The 108dp canvas keeps the glyph in a 44dp box (32dp in from each
-  edge) so it stays clear of circular and squircle launcher masks (safe zone is 66dp).
+  App icon foreground: "Sound wave" by Upnow Graphic (Flaticon, free with attribution), black on
+  the white background. The margin is baked into ic_launcher_glyph.png (glyph = 30/108 of the
+  canvas, centred) so it scales identically on every launcher. Don't add dp insets here:
+  launchers draw icons at their own sizes and fixed dp insets can swallow the glyph.
 -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:bottom="32dp"
-        android:left="32dp"
-        android:right="32dp"
-        android:top="32dp">
-        <bitmap
-            android:antialias="true"
-            android:filter="true"
-            android:gravity="fill"
-            android:src="@drawable/ic_sound_wave"
-            android:tint="#FF000000" />
-    </item>
-</layer-list>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:antialias="true"
+    android:filter="true"
+    android:gravity="fill"
+    android:src="@drawable/ic_launcher_glyph"
+    android:tint="#FF000000" />

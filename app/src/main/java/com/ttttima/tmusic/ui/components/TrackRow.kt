@@ -45,13 +45,19 @@ fun TrackRow(
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    Column(modifier.fillMaxWidth()) {
+    // Each row is its own frosted tile over the app backdrop (brighter while it's playing).
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 3.dp)
+            .glassTile(selected = active),
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .heightIn(min = 60.dp)
-                .padding(start = Gutter, end = if (trailing != null) 8.dp else Gutter),
+                .heightIn(min = 64.dp)
+                .padding(start = 10.dp, end = if (trailing != null) 4.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (leading != null) leading()
@@ -74,9 +80,8 @@ fun TrackRow(
                 )
             }
             Spacer(Modifier.width(12.dp))
-            Text(duration, style = TmusicType.Mono, color = TmusicColors.TextTertiary, maxLines = 1)
+            Text(duration, style = TmusicType.Mono, color = TmusicColors.TextSecondary, maxLines = 1)
             if (trailing != null) trailing()
         }
-        if (showDivider) Hairline(startIndent = TrackRowTextIndent)
     }
 }

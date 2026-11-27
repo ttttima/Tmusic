@@ -1,11 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Themed (monochrome) icon: just the sound wave, same padding as the main icon. -->
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:inset="32dp">
-    <bitmap
-        android:antialias="true"
-        android:filter="true"
-        android:gravity="fill"
-        android:src="@drawable/ic_sound_wave"
-        android:tint="#FFFFFFFF" />
-</inset>
+<!-- Themed (monochrome) icon: the same padded sound wave. -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:antialias="true"
+    android:filter="true"
+    android:gravity="fill"
+    android:src="@drawable/ic_launcher_glyph"
+    android:tint="#FFFFFFFF" />

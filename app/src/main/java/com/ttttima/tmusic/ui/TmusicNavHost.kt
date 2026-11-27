@@ -101,12 +101,15 @@ fun TmusicNavHost() {
         LocalBottomChromeHeight provides chromeHeight,
     ) {
     Box(Modifier.fillMaxSize().background(TmusicColors.Background)) {
+      // Backdrop + screens are the blur source for the floating chrome.
+      Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
+        com.ttttima.tmusic.ui.components.AmbientBackdrop(player.current?.coverPath)
         // Screens animate their own entry (Reveal), so the host doesn't cross-fade. Now Playing
         // slides up from the mini player with a plain ease-out.
         NavHost(
             navController = nav,
             startDestination = Routes.Library,
-            modifier = Modifier.fillMaxSize().hazeSource(hazeState),
+            modifier = Modifier.fillMaxSize(),
             enterTransition = { EnterTransition.None },
             exitTransition = { ExitTransition.None },
             popEnterTransition = { EnterTransition.None },
@@ -135,6 +138,7 @@ fun TmusicNavHost() {
                 )
             }
         }
+      } // end blur source
 
         if (!onNowPlaying) {
             Column(

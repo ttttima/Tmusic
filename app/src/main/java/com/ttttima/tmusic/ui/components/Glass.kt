@@ -2,6 +2,19 @@ package com.ttttima.tmusic.ui.components
 
 import android.os.Build
 import android.view.WindowManager
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
+import java.io.File
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
@@ -84,6 +97,48 @@ fun Modifier.glassCard(shape: Shape) = this
     .clip(shape)
     .background(TmusicColors.GlassFill)
     .glassEdge(shape)
+
+/**
+ * The layer every screen sits on, so the glass above it has something to frost: soft muted glows,
+ * plus the current track's cover art blurred and dimmed when something is playing. A dark veil
+ * keeps all text above at readable contrast.
+ */
+@Composable
+fun AmbientBackdrop(coverPath: String?, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxSize().background(TmusicColors.Background)) {
+        Canvas(Modifier.fillMaxSize()) {
+            drawRect(
+                Brush.radialGradient(
+                    listOf(Color(0xFF3B4C70).copy(alpha = 0.55f), Color.Transparent),
+                    center = Offset(size.width * 0.1f, size.height * 0.1f),
+                    radius = size.width * 1.0f,
+                ),
+            )
+            drawRect(
+                Brush.radialGradient(
+                    listOf(Color(0xFF6E3B5E).copy(alpha = 0.40f), Color.Transparent),
+                    center = Offset(size.width * 0.95f, size.height * 0.65f),
+                    radius = size.width * 0.9f,
+                ),
+            )
+        }
+        Crossfade(targetState = coverPath, animationSpec = tween(600), label = "backdrop") { path ->
+            if (path != null) {
+                AsyncImage(
+                    model = File(path),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { scaleX = 1.3f; scaleY = 1.3f }
+                        .blur(80.dp, BlurredEdgeTreatment.Rectangle)
+                        .graphicsLayer { alpha = 0.6f },
+                )
+            }
+        }
+        Box(Modifier.fillMaxSize().background(TmusicColors.Background.copy(alpha = 0.5f)))
+    }
+}
 
 /** Whether this device will blur what's behind a dialog/sheet window. */
 @Composable

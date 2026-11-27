@@ -155,7 +155,8 @@ fun PlaylistDetailScreen(
             items(items, key = { it.id }) { track ->
                 ReorderableItem(reorderState, key = track.id) { isDragging ->
                     val bg by animateColorAsState(
-                        if (isDragging) TmusicColors.SurfaceRaised else TmusicColors.Background,
+                        // Transparent at rest so the row's glass shows; a light wash while dragged.
+                        if (isDragging) TmusicColors.GlassButton else androidx.compose.ui.graphics.Color.Transparent,
                         tween(PressMillis), label = "dragBg",
                     )
                     TrackRow(

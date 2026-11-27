@@ -78,9 +78,9 @@ fun TmusicScreen(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
+        // Transparent: screens sit on the app-wide AmbientBackdrop so their glass has depth.
         modifier
             .fillMaxSize()
-            .background(TmusicColors.Background)
             .windowInsetsPadding(WindowInsets.statusBars),
     ) {
         if (onBack != null) {
