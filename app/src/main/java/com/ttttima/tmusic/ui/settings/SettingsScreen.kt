@@ -60,7 +60,8 @@ fun SettingsScreen() {
             }
             ExtractorCard()
             Text(
-                "Tmusic keeps everything on this phone. Audio is saved for your own listening.",
+                "Tmusic keeps everything on this phone. Audio is saved for your own listening. " +
+                    "Updates come from github.com/${BuildConfig.UPDATE_REPO}.",
                 style = TmusicType.Label,
                 color = TmusicColors.TextSecondary,
                 modifier = Modifier.padding(top = 8.dp),
