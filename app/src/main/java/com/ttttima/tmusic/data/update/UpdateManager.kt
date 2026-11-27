@@ -1,20 +1,22 @@
 package com.ttttima.tmusic.data.update
 
-import android.content.ActivityNotFoundException
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
-import androidx.core.content.FileProvider
 import com.ttttima.tmusic.BuildConfig
+import com.ttttima.tmusic.playback.PlayerUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -33,29 +35,34 @@ sealed interface UpdateState {
     data object Idle : UpdateState
     data object Checking : UpdateState
     data object UpToDate : UpdateState
-    data class Available(val release: ReleaseInfo) : UpdateState
     data class Downloading(val release: ReleaseInfo, val progress: Float) : UpdateState
-    data class ReadyToInstall(val release: ReleaseInfo, val apk: File) : UpdateState
+    /** Downloaded; waiting for playback to stop so a song is never cut off. */
+    data class WaitingToInstall(val release: ReleaseInfo, val apk: File) : UpdateState
+    /** Android needs the one-time "Install unknown apps" permission for Tmusic. */
+    data class NeedsPermission(val release: ReleaseInfo, val apk: File) : UpdateState
+    data class Installing(val release: ReleaseInfo) : UpdateState
     data class Failed(val message: String) : UpdateState
 }
 
 /**
- * Self-update from GitHub Releases (spec 6.4). The repo is public, so no token is needed or
- * embedded. Every failure on the automatic launch check is silent; only checks the user started
- * from Settings report errors.
+ * Self-update from GitHub Releases (spec 6.4), fully automatic: check on launch, download in the
+ * background, install with PackageInstaller. On Android 12+ the install needs no tap once Tmusic is
+ * its own installer of record (true after it has installed itself once). Android still requires:
+ * the user allowing "Install unknown apps" for Tmusic once, and confirming the very first update of
+ * a copy that a browser installed. The repo is public, so no token is embedded.
  */
-class UpdateManager(private val context: Context, private val scope: CoroutineScope) {
-
+class UpdateManager(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val playerState: StateFlow<PlayerUiState>,
+) {
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
     private var job: Job? = null
 
-    /** Set when we sent the user to "Install unknown apps"; install resumes when they return. */
-    var installPending = false
-        private set
-
     val currentVersion: String get() = BuildConfig.VERSION_NAME
 
+    /** Checks GitHub; if newer, downloads and installs without asking. */
     fun check(userInitiated: Boolean) {
         if (job?.isActive == true) return
         job = scope.launch {
@@ -63,69 +70,103 @@ class UpdateManager(private val context: Context, private val scope: CoroutineSc
             val result = runCatching { withContext(Dispatchers.IO) { fetchLatest() } }
             result.exceptionOrNull()?.let { Log.w(TAG, "Update check failed", it) }
             val release = result.getOrNull()
-            _state.value = when {
-                release != null && isNewer(release.version, currentVersion) -> UpdateState.Available(release)
-                result.isFailure && userInitiated -> UpdateState.Failed("Couldn't check for updates. Try again later.")
-                userInitiated -> UpdateState.UpToDate
-                else -> UpdateState.Idle
+            when {
+                release != null && isNewer(release.version, currentVersion) -> downloadAndInstall(release)
+                result.isFailure && userInitiated ->
+                    _state.value = UpdateState.Failed("Couldn't check for updates. Try again later.")
+                userInitiated -> _state.value = UpdateState.UpToDate
+                else -> _state.value = UpdateState.Idle
             }
         }
     }
 
-    fun download(release: ReleaseInfo) {
-        job?.cancel()
-        job = scope.launch {
-            _state.value = UpdateState.Downloading(release, 0f)
-            try {
-                val apk = withContext(Dispatchers.IO) { downloadApk(release) }
-                _state.value = UpdateState.ReadyToInstall(release, apk)
-                install()
-            } catch (e: Exception) {
-                Log.w(TAG, "Update download failed", e)
-                _state.value = UpdateState.Failed("Download failed. Check your connection and try again.")
-            }
-        }
-    }
-
-    /**
-     * Hands the APK to the system installer. The first time, Android requires the user to allow
-     * installs from Tmusic; we send them to that settings screen and resume via [onResume].
-     */
-    fun install() {
-        val ready = _state.value as? UpdateState.ReadyToInstall ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
-            installPending = true
-            val intent = Intent(
-                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                Uri.parse("package:${context.packageName}"),
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            runCatching { context.startActivity(intent) }
+    private suspend fun downloadAndInstall(release: ReleaseInfo) {
+        _state.value = UpdateState.Downloading(release, 0f)
+        val apk = try {
+            withContext(Dispatchers.IO) { downloadApk(release) }
+        } catch (e: Exception) {
+            Log.w(TAG, "Update download failed", e)
+            _state.value = UpdateState.Failed("Download failed. Tmusic will try again next time it opens.")
             return
         }
-        installPending = false
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", ready.apk)
-        val intent = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, "application/vnd.android.package-archive")
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        // Installing replaces the running app, which would stop the music: wait until it's quiet.
+        if (playerState.value.isPlaying) {
+            _state.value = UpdateState.WaitingToInstall(release, apk)
+            playerState.first { !it.isPlaying }
+        }
+        install(release, apk)
+    }
+
+    private fun install(release: ReleaseInfo, apk: File) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
+            _state.value = UpdateState.NeedsPermission(release, apk)
+            return
+        }
+        _state.value = UpdateState.Installing(release)
         try {
-            context.startActivity(intent)
-        } catch (e: ActivityNotFoundException) {
-            _state.value = UpdateState.Failed("This phone has no app installer available.")
+            commitSession(apk)
+        } catch (e: Exception) {
+            Log.e(TAG, "Install session failed", e)
+            _state.value = UpdateState.Failed("Couldn't install the update.")
         }
     }
 
-    /** Called when the app comes back to the foreground (e.g. from the permission screen). */
+    /** Opens Android's "Install unknown apps" screen for Tmusic (one time only). */
+    fun openInstallPermissionSettings() {
+        val intent = Intent(
+            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            Uri.parse("package:${context.packageName}"),
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(intent) }
+    }
+
+    /** Called when the app returns to the foreground, e.g. from the permission screen. */
     fun onResume() {
-        if (installPending && _state.value is UpdateState.ReadyToInstall) {
-            val allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()
-            if (allowed) install()
-        }
+        val pending = _state.value as? UpdateState.NeedsPermission ?: return
+        val allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()
+        if (allowed) install(pending.release, pending.apk)
+    }
+
+    /** Reported by [UpdateInstallReceiver] when the system rejects or aborts the install. */
+    fun onInstallFailed(message: String) {
+        _state.value = UpdateState.Failed(message)
     }
 
     fun dismiss() {
-        job?.cancel()
-        installPending = false
         _state.value = UpdateState.Idle
+    }
+
+    private fun commitSession(apk: File) {
+        val installer = context.packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+            setAppPackageName(context.packageName)
+            setSize(apk.length())
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                // No confirmation when Tmusic is its own installer of record.
+                setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                // Take over as installer of record so every later update is silent too.
+                setRequestUpdateOwnership(true)
+            }
+        }
+        val sessionId = installer.createSession(params)
+        installer.openSession(sessionId).use { session ->
+            session.openWrite("base.apk", 0, apk.length()).use { out ->
+                apk.inputStream().use { it.copyTo(out) }
+                session.fsync(out)
+            }
+            val callback = PendingIntent.getBroadcast(
+                context,
+                sessionId,
+                Intent(context, UpdateInstallReceiver::class.java).setPackage(context.packageName),
+                // Mutable: the system adds the install status to this intent.
+                PendingIntent.FLAG_UPDATE_CURRENT or
+                    (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0),
+            )
+            session.commit(callback.intentSender)
+        }
+        Log.i(TAG, "Committed install session $sessionId")
     }
 
     private fun fetchLatest(): ReleaseInfo? {
@@ -162,8 +203,10 @@ class UpdateManager(private val context: Context, private val scope: CoroutineSc
 
     private fun downloadApk(release: ReleaseInfo): File {
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
-        dir.listFiles()?.forEach { it.delete() } // only ever keep the one we're installing
         val target = File(dir, "Tmusic-${release.version}.apk")
+        // Re-use a complete earlier download of the same version.
+        if (release.apkSize > 0 && target.length() == release.apkSize) return target
+        dir.listFiles()?.forEach { it.delete() }
         var url = URL(release.apkUrl)
         // GitHub redirects asset downloads to its storage host; follow by hand to be explicit.
         repeat(5) {
@@ -213,7 +256,7 @@ class UpdateManager(private val context: Context, private val scope: CoroutineSc
     }
 
     companion object {
-        private const val TAG = "TmusicUpdate"
+        const val TAG = "TmusicUpdate"
         private const val LATEST_URL = "https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest"
     }
 }

@@ -112,7 +112,11 @@ fun LibraryScreen(
                 )
             }
 
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                // Scrolls under the frosted mini player and bottom bar.
+                contentPadding = PaddingValues(bottom = 24.dp + com.ttttima.tmusic.ui.components.LocalBottomChromeHeight.current),
+            ) {
                 itemsIndexed(state.tracks, key = { _, t -> t.id }) { index, track ->
                     TrackRow(
                         title = track.title,

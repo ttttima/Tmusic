@@ -50,7 +50,7 @@ fun SettingsScreen() {
             Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(start = Gutter, end = Gutter, bottom = 24.dp),
+                .padding(start = Gutter, end = Gutter, bottom = 24.dp + com.ttttima.tmusic.ui.components.LocalBottomChromeHeight.current),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             UpdatesCard()
@@ -85,8 +85,12 @@ private fun UpdatesCard() {
     val status = when (val s = state) {
         UpdateState.Checking -> "Checking…"
         UpdateState.UpToDate -> "You're on the latest version."
+        is UpdateState.Downloading -> "Downloading ${s.release.version}… ${(s.progress * 100).toInt()}%"
+        is UpdateState.WaitingToInstall -> "${s.release.version} will install when the music stops."
+        is UpdateState.NeedsPermission -> "${s.release.version} is ready. Allow installs to finish."
+        is UpdateState.Installing -> "Installing ${s.release.version}…"
         is UpdateState.Failed -> s.message
-        else -> "Tmusic checks for updates every time it opens."
+        UpdateState.Idle -> "Updates download and install by themselves."
     }
     TmusicCard(Modifier.fillMaxWidth()) {
         Eyebrow("App")

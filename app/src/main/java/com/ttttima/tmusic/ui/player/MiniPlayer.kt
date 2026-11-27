@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.ttttima.tmusic.playback.PlaybackController
 import com.ttttima.tmusic.playback.PlayerUiState
 import com.ttttima.tmusic.ui.components.ProgressLine
+import com.ttttima.tmusic.ui.components.frostedGlass
 import com.ttttima.tmusic.ui.components.TmusicIconButton
 import com.ttttima.tmusic.ui.components.TmusicIcons
 import com.ttttima.tmusic.ui.components.TrackCover
@@ -63,9 +64,7 @@ fun MiniPlayer(
         modifier
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .fillMaxWidth()
-            .clip(PanelShape)
-            .background(TmusicColors.Surface)
-            .border(1.dp, TmusicColors.Border, PanelShape)
+            .frostedGlass(PanelShape)
             .clickable(role = Role.Button, onClickLabel = "Open player", onClick = onOpen),
     ) {
         Column {

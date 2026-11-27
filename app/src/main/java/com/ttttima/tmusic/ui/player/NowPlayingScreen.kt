@@ -29,6 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
@@ -77,10 +79,11 @@ fun NowPlayingScreen(
     val duration = state.durationMs.coerceAtLeast(1)
     val shown = dragging?.toLong() ?: position
 
+    Box(Modifier.fillMaxSize().background(TmusicColors.Background)) {
+    CoverBackdrop(current.coverPath)
     Column(
         Modifier
             .fillMaxSize()
-            .background(TmusicColors.Background)
             .windowInsetsPadding(WindowInsets.statusBars)
             .windowInsetsPadding(WindowInsets.navigationBars)
             .verticalScroll(rememberScrollState())
@@ -89,7 +92,11 @@ fun NowPlayingScreen(
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             TmusicIconButton(TmusicIcons.ChevronDown, "Close player", onClick = onClose, modifier = Modifier.padding(start = 0.dp))
             Spacer(Modifier.weight(1f))
-            Eyebrow(current.playlistName?.let { "Playing from $it" } ?: "Playing from Library")
+            // Secondary rather than tertiary grey: it sits on the blurred art, not the flat page.
+            Eyebrow(
+                current.playlistName?.let { "Playing from $it" } ?: "Playing from Library",
+                color = TmusicColors.TextSecondary,
+            )
             Spacer(Modifier.weight(1f))
             Spacer(Modifier.padding(24.dp))
         }
@@ -171,5 +178,40 @@ fun NowPlayingScreen(
                 Spacer(Modifier.height(24.dp))
             }
         }
+    }
+    }
+}
+
+/**
+ * Frosted backdrop: the cover art blown up and heavily blurred behind everything, under a dark
+ * gradient so text stays readable. Blur needs Android 12+; older versions just get the dim art.
+ */
+@Composable
+private fun CoverBackdrop(coverPath: String?) {
+    if (coverPath == null) return
+    Box(Modifier.fillMaxSize()) {
+        coil3.compose.AsyncImage(
+            model = java.io.File(coverPath),
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { scaleX = 1.3f; scaleY = 1.3f } // hide the blur's soft edges
+                .blur(64.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle)
+                .graphicsLayer { alpha = 0.9f },
+        )
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        // Darker at the top (eyebrow) and bottom (controls), lighter behind the art.
+                        0f to TmusicColors.Background.copy(alpha = 0.6f),
+                        0.3f to TmusicColors.Background.copy(alpha = 0.3f),
+                        0.6f to TmusicColors.Background.copy(alpha = 0.55f),
+                        1f to TmusicColors.Background.copy(alpha = 0.88f),
+                    ),
+                ),
+        )
     }
 }

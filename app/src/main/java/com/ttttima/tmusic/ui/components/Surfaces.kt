@@ -36,19 +36,22 @@ val CoverShape = RoundedCornerShape(6.dp)
 /** Screen side gutter (spec: 20dp). */
 val Gutter = 20.dp
 
-/** Bordered card: Surface background, 1dp border, 12dp radius, 24dp padding, no shadow. */
+/**
+ * Glass card: faint translucent fill, hairline edge brighter at the top, 12dp radius, 24dp
+ * padding, no shadow. Pass [fill] for cards that float over other content (dialogs).
+ */
 @Composable
 fun TmusicCard(
     modifier: Modifier = Modifier,
     padding: Dp = 24.dp,
+    fill: Color? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier = modifier
-            .clip(CardShape)
-            .background(TmusicColors.Surface)
-            .border(1.dp, TmusicColors.Border, CardShape)
+            .then(if (fill != null) Modifier.clip(CardShape).background(fill) else Modifier)
+            .glassCard(CardShape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(padding),
         content = content,

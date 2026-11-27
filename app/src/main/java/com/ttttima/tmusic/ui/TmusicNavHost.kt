@@ -9,7 +9,23 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import com.ttttima.tmusic.ui.components.LocalBottomChromeHeight
+import com.ttttima.tmusic.ui.components.LocalHazeState
+import com.ttttima.tmusic.ui.components.frostedGlass
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -73,13 +89,24 @@ fun TmusicNavHost() {
     com.ttttima.tmusic.ui.update.UpdateDialogHost(updates)
     val onNowPlaying = route == Routes.NowPlaying
 
-    Column(Modifier.fillMaxSize().background(TmusicColors.Background)) {
+    // Frosted glass: the screens are the blur source; the mini player and bottom bar float over
+    // them, and lists pad their bottom by the chrome's height so they can scroll underneath.
+    val hazeState = rememberHazeState()
+    val density = LocalDensity.current
+    var measuredChrome by remember { mutableStateOf(0.dp) }
+    val chromeHeight = if (onNowPlaying) 0.dp else measuredChrome
+
+    CompositionLocalProvider(
+        LocalHazeState provides hazeState,
+        LocalBottomChromeHeight provides chromeHeight,
+    ) {
+    Box(Modifier.fillMaxSize().background(TmusicColors.Background)) {
         // Screens animate their own entry (Reveal), so the host doesn't cross-fade. Now Playing
         // slides up from the mini player with a plain ease-out.
         NavHost(
             navController = nav,
             startDestination = Routes.Library,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxSize().hazeSource(hazeState),
             enterTransition = { EnterTransition.None },
             exitTransition = { ExitTransition.None },
             popEnterTransition = { EnterTransition.None },
@@ -109,25 +136,34 @@ fun TmusicNavHost() {
             }
         }
 
-        AnimatedVisibility(visible = !onNowPlaying && player.current != null) {
-            MiniPlayer(
-                state = player,
-                controller = playback,
-                onOpen = { nav.navigate(Routes.NowPlaying) { launchSingleTop = true } },
-            )
-        }
         if (!onNowPlaying) {
-            TmusicBottomBar(
-                items = Tabs.map { it.second },
-                selectedIndex = selectedTab,
-                onSelect = { index ->
-                    nav.navigate(Tabs[index].first) {
-                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                },
-            )
+            Column(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .onSizeChanged { measuredChrome = with(density) { it.height.toDp() } },
+            ) {
+                AnimatedVisibility(visible = player.current != null) {
+                    MiniPlayer(
+                        state = player,
+                        controller = playback,
+                        onOpen = { nav.navigate(Routes.NowPlaying) { launchSingleTop = true } },
+                    )
+                }
+                TmusicBottomBar(
+                    items = Tabs.map { it.second },
+                    selectedIndex = selectedTab,
+                    onSelect = { index ->
+                        nav.navigate(Tabs[index].first) {
+                            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    modifier = Modifier.frostedGlass(RectangleShape),
+                )
+            }
         }
+    }
     }
 }

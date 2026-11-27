@@ -197,8 +197,8 @@ How it works end to end:
 - The repo `ttttima/Tmusic` is **public**, so the app can read releases without a token. Confirm with the user that a public repo is acceptable before creating it. Never embed a GitHub token in the app.
 - A GitHub Actions workflow runs when a tag `v*` is pushed: it builds a signed release APK and publishes a GitHub Release with the APK attached as `Tmusic-<version>.apk`.
 - `versionName` comes from the tag (`v1.4.2` → `1.4.2`). `versionCode` is `major*10000 + minor*100 + patch`.
-- On every launch the app calls `https://api.github.com/repos/ttttima/Tmusic/releases/latest`, compares `tag_name` to its own `versionName` as semantic versions, and if newer shows a dialog: version, release notes, **Update** / **Later**.
-- **Update** downloads the `.apk` asset to `cacheDir/updates/` with a progress bar, then launches the system installer via a `FileProvider` URI. Needs the `REQUEST_INSTALL_PACKAGES` permission; the first time, Android sends the user to a settings screen to allow installs from Tmusic — handle returning from it.
+- On every launch (release builds) the app calls `https://api.github.com/repos/ttttima/Tmusic/releases/latest`, compares `tag_name` to its own `versionName` as semantic versions, and if newer **updates itself with no taps** (user request, 2026-11-27): it downloads the `.apk` asset to `cacheDir/updates/` in the background, waits until music isn't playing, and installs it with a `PackageInstaller` session using `setRequireUserAction(USER_ACTION_NOT_REQUIRED)` (Android 12+, needs `UPDATE_PACKAGES_WITHOUT_USER_ACTION`) and `setRequestUpdateOwnership(true)` (Android 14+). After the update, `MY_PACKAGE_REPLACED` posts "Tmusic updated to x.y.z".
+- Android still requires two one-time user steps that no app can skip: allowing "Install unknown apps" for Tmusic (the only dialog the app shows for updates), and confirming the **first** update of a copy installed by a browser/GitHub app (silent installs only work once Tmusic is its own installer of record). Results come back to `UpdateInstallReceiver`; Settings shows progress and errors.
 - Any failure (offline, rate-limited, malformed response) is silent. The update check must never block or crash the app.
 - Also offer "Check for updates" in Settings, showing the current version.
 
@@ -235,6 +235,15 @@ The user supplied a web design brief in the style of a well-known dark, minimal 
 There is no brand or accent colour. Sliders, progress bars, switches, and the play button are white/grey. Colour appears only as tiny status dots (about 6dp): green for a finished import, amber for in progress, red for failed.
 
 No elevation shadows anywhere. Set tonal elevation to zero. Surfaces are separated by the 1dp border and by space. Dark theme only; ignore the system light/dark setting.
+
+### Frosted glass (added at the user's request, 2026-11-27)
+
+Floating and raised surfaces are frosted glass; everything lives in `ui/components/Glass.kt`.
+- **Chrome over scrolling content** (bottom bar, mini player): real backdrop blur with Haze (`hazeSource` on the NavHost, `Modifier.frostedGlass(shape)` on the chrome). Lists scroll underneath and add `LocalBottomChromeHeight` to their bottom padding.
+- **Sheets and dialogs** (separate windows Haze can't sample): translucent `GlassSheet` fill plus `BlurBehindWindow()` (Android window blur-behind). Where the device can't blur windows, use `GlassSheetOpaque`.
+- **Cards** on the flat page: `glassCard` — faint white fill, hairline edge brighter at the top (`GlassEdgeTop` → `GlassEdgeBottom`). No blur needed.
+- **Now Playing**: the cover art blurred full-screen behind everything under a dark gradient; labels there use secondary (not tertiary) grey.
+- Blur needs Android 12+; older versions get the tint alone, which must stay readable. Never put text directly on unblurred translucent glass.
 
 ### Type
 

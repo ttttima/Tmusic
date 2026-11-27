@@ -76,7 +76,10 @@ fun PlaylistsScreen(
                 modifier = Modifier.padding(horizontal = Gutter - 4.dp, vertical = 12.dp),
             )
         } else if (list != null) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 24.dp + com.ttttima.tmusic.ui.components.LocalBottomChromeHeight.current),
+            ) {
                 items(list, key = { it.playlist.id }) { summary ->
                     TrackRow(
                         title = summary.playlist.name,

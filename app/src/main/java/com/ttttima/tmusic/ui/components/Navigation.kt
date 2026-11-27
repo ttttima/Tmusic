@@ -58,7 +58,8 @@ fun TmusicBottomBar(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth().background(TmusicColors.Background)) {
+    // No background of its own: the floating chrome in TmusicNavHost puts it on frosted glass.
+    Column(modifier.fillMaxWidth()) {
         Hairline(color = TmusicColors.Border)
         Row(
             Modifier
@@ -109,19 +110,23 @@ fun TmusicSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    // Frosted glass: the screen behind the sheet's window is blurred where the device allows it;
+    // otherwise the sheet stays almost opaque so text never sits on sharp content.
+    val blur = rememberWindowBlurSupported()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
         sheetState = sheetState,
         shape = SheetShape,
-        containerColor = TmusicColors.Surface,
+        containerColor = if (blur) TmusicColors.GlassSheet else TmusicColors.GlassSheetOpaque,
         contentColor = TmusicColors.TextPrimary,
         tonalElevation = 0.dp,
-        scrimColor = TmusicColors.Scrim,
+        scrimColor = if (blur) TmusicColors.Scrim.copy(alpha = 0.35f) else TmusicColors.Scrim,
         dragHandle = null,
         // Insets are applied inside so the border runs all the way down behind the nav bar.
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
+        BlurBehindWindow()
         Column(
             Modifier
                 .fillMaxWidth()
@@ -132,7 +137,13 @@ fun TmusicSheet(
                     onDrawWithContent {
                         drawContent()
                         clipRect(bottom = size.height - stroke) {
-                            drawOutline(outline, TmusicColors.Border, style = Stroke(stroke))
+                            drawOutline(
+                                outline,
+                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    listOf(TmusicColors.GlassEdgeTop, TmusicColors.GlassEdgeBottom),
+                                ),
+                                style = Stroke(stroke),
+                            )
                         }
                     }
                 }

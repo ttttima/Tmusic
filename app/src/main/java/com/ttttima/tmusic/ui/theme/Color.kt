@@ -26,6 +26,18 @@ object TmusicColors {
     val SliderTrack = Color.White.copy(alpha = 0.12f)
     val Scrim = Color.Black.copy(alpha = 0.6f)
 
+    // Frosted glass. The blur does the work; the tint keeps text readable over busy content.
+    /** Tint laid over blurred content (bars, mini player). */
+    val GlassTint = Color(0xFF101112).copy(alpha = 0.62f)
+    /** Fill for glass surfaces with nothing to blur (cards on the flat page). */
+    val GlassFill = Color.White.copy(alpha = 0.035f)
+    /** Sheets/dialogs when the window behind can be blurred, and when it can't. */
+    val GlassSheet = Color(0xFF101112).copy(alpha = 0.78f)
+    val GlassSheetOpaque = Color(0xFF101112).copy(alpha = 0.97f)
+    /** Hairline edge: a little brighter at the top, like light catching glass. */
+    val GlassEdgeTop = Color.White.copy(alpha = 0.14f)
+    val GlassEdgeBottom = Color.White.copy(alpha = 0.04f)
+
     val StatusDone = Color(0xFF4CB782)
     val StatusRunning = Color(0xFFF2C94C)
     val StatusFailed = Color(0xFFEB5757)

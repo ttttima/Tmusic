@@ -147,7 +147,11 @@ fun PlaylistDetailScreen(
             )
         }
 
-        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = PaddingValues(bottom = 24.dp + com.ttttima.tmusic.ui.components.LocalBottomChromeHeight.current),
+        ) {
             items(items, key = { it.id }) { track ->
                 ReorderableItem(reorderState, key = track.id) { isDragging ->
                     val bg by animateColorAsState(

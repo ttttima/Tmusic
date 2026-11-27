@@ -139,7 +139,12 @@ fun TmusicDialog(
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     Dialog(onDismissRequest = onDismiss) {
-        TmusicCard(Modifier.fillMaxWidth()) {
+        BlurBehindWindow()
+        val blur = rememberWindowBlurSupported()
+        TmusicCard(
+            Modifier.fillMaxWidth(),
+            fill = if (blur) TmusicColors.GlassSheet else TmusicColors.GlassSheetOpaque,
+        ) {
             Text(title, style = TmusicType.SectionHeading, color = TmusicColors.TextPrimary)
             if (message != null) {
                 Spacer(Modifier.height(8.dp))
