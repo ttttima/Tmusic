@@ -316,9 +316,10 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
   Checks: debug build succeeds; if an emulator or phone is attached, the app launches.
   > Note: AGP 9.5.3 + Gradle 9.6.0 + Kotlin 2.4.21 (AGP built-in Kotlin: do **not** apply `org.jetbrains.kotlin.android`, only the Compose compiler plugin). Compose BOM pinned to 2026.08.00 because 2026.11.01 needs compileSdk 37.1 and only platform 37.0 is installed. An emulator AVD `Samsung_Galaxy_S25` exists; start it with `<sdk>\emulator\emulator.exe -avd Samsung_Galaxy_S25`.
 
-- [ ] **Phase 1 — Design system.**
+- [x] **Phase 1 — Design system.**
   Theme tokens from section 7, bundled fonts with working 510 weight, and the shared components: screen scaffold with the animated title, track row, the three button styles, bordered card, bottom sheet, sliders, bottom nav, brightness-only press feedback. Build a temporary gallery screen that shows all of them.
   Checks: build succeeds; no Material default purple or ripple visible anywhere; gallery screenshot attached or described.
+  > Note: everything lives in `ui/theme` and `ui/components`. Ripples are off globally (`LocalRippleConfiguration provides null`, `LocalIndication provides BrightnessIndication.Light`). Icons are hand-drawn in `TmusicIcons`; add new ones there in the same 1.5-stroke style rather than pulling in an icon library. `TmusicSheet` draws its own border and handle — don't pass a border modifier to `ModalBottomSheet`. Vertical EQ sliders grab vertical drags, so don't put them inside a vertically scrolling container in the EQ sheet.
 
 - [ ] **Phase 2 — Data and library UI.**
   Room entities, DAOs, repositories, `AppContainer`. Library, Playlists, and Playlist detail screens working against the database, with a debug-only "add fake tracks" action so the UI can be exercised. Rename, delete, search, sort, add to playlist, reorder.
