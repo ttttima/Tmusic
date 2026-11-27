@@ -164,7 +164,6 @@ fun TmusicNavHost() {
                             restoreState = true
                         }
                     },
-                    modifier = Modifier.frostedGlass(RectangleShape),
                 )
             }
         }

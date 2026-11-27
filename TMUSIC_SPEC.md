@@ -270,7 +270,7 @@ Screen titles are left-aligned and large, with generous space above them (around
 - Screen gutter 20dp. Card padding 24dp (16dp on dense lists). Sections are separated by space (32dp or more), never by a change of background colour.
 - **Buttons** are small and understated: 36dp tall visually (keep a 48dp touch target), 13sp label. Primary = off-white pill. Secondary = transparent with a 1dp border. Tertiary = plain grey text. No gradients, no glow.
 - **List rows** (tracks): 40dp cover with 6dp radius, title in primary, artist in secondary, duration in mono tertiary at the right, a hairline divider inset to the text. No card around each row.
-- **Bottom navigation**: slim, same background as the page, hairline on top, three destinations (Library, Playlists, Settings). Selected is primary white, unselected is tertiary. No pill indicator, no colour.
+- **Bottom navigation**: a floating, fully rounded (capsule) frosted-glass bar, 64dp tall, 12dp from the screen sides and 12dp above the system nav bar, three destinations (Library, Playlists, Settings). The current section sits on a brighter glass pill (`GlassButtonActive` + glass edge, 6dp inset) that slides between tabs on a spring. Selected is primary white, unselected is tertiary. No colour.
 - **Mini player**: a `surface` panel with a border, floating above the bottom bar with 12dp side margins. Cover, title, play/pause, and a 1dp progress line along its top edge.
 - **Sheets and dialogs**: `surface` background, 1dp border, 12dp top radius, no scrim tint beyond plain black at ~60%.
 - **Sliders** (seek, speed, EQ): 2dp track in white at 12%, active part in primary white, a small plain white thumb. EQ sliders are vertical.

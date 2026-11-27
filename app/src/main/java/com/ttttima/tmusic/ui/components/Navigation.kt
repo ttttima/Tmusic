@@ -1,7 +1,14 @@
 package com.ttttima.tmusic.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,9 +54,13 @@ import com.ttttima.tmusic.ui.theme.TmusicType
 
 data class NavItem(val label: String, val icon: ImageVector)
 
+private val BarHeight = 64.dp
+private val IndicatorInset = 6.dp
+
 /**
- * Slim bottom bar on the page background with a hairline on top. Selected is white, unselected is
- * tertiary grey. No pill indicator, no colour.
+ * Floating bottom bar: a fully rounded frosted-glass capsule inset from the screen edges and lifted
+ * above the system nav bar. The current section sits on a brighter glass pill that slides between
+ * tabs; selected is white, unselected is tertiary grey.
  */
 @Composable
 fun TmusicBottomBar(
@@ -58,51 +69,57 @@ fun TmusicBottomBar(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // No background of its own: the floating chrome in TmusicNavHost puts it on frosted glass.
-    Column(modifier.fillMaxWidth()) {
-        Hairline(color = TmusicColors.Border)
-        Row(
+    Box(
+        modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 12.dp),
+    ) {
+        BoxWithConstraints(
             Modifier
                 .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .height(56.dp),
+                .height(BarHeight)
+                .frostedGlass(CircleShape),
         ) {
-            items.forEachIndexed { index, item ->
-                val selected = index == selectedIndex
-                val color by animateColorAsState(
-                    if (selected) TmusicColors.TextPrimary else TmusicColors.TextTertiary,
-                    tween(PressMillis), label = "navColor",
-                )
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .heightIn(min = 56.dp)
-                        .semantics { this.selected = selected }
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            role = Role.Tab,
-                        ) { onSelect(index) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    // The current tab sits on a frosted pill.
-                    val pill by animateColorAsState(
-                        if (selected) TmusicColors.GlassButtonActive else androidx.compose.ui.graphics.Color.Transparent,
-                        tween(PressMillis), label = "navPill",
+            val tabWidth = maxWidth / items.size
+            val indicatorX by animateDpAsState(
+                tabWidth * selectedIndex,
+                spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
+                label = "navIndicator",
+            )
+            // Highlight for the current section: a brighter glass capsule that slides under the tab.
+            Box(
+                Modifier
+                    .offset(x = indicatorX)
+                    .width(tabWidth)
+                    .fillMaxHeight()
+                    .padding(IndicatorInset)
+                    .clip(CircleShape)
+                    .background(TmusicColors.GlassButtonActive)
+                    .glassEdge(CircleShape),
+            )
+            Row(Modifier.fillMaxSize()) {
+                items.forEachIndexed { index, item ->
+                    val selected = index == selectedIndex
+                    val color by animateColorAsState(
+                        if (selected) TmusicColors.TextPrimary else TmusicColors.TextTertiary,
+                        tween(PressMillis), label = "navColor",
                     )
-                    Box(
+                    Column(
                         Modifier
-                            .size(width = 56.dp, height = 30.dp)
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .padding(IndicatorInset)
                             .clip(CircleShape)
-                            .background(pill)
-                            .then(if (selected) Modifier.glassEdge(CircleShape) else Modifier),
-                        contentAlignment = Alignment.Center,
+                            .semantics { this.selected = selected }
+                            .clickable(role = Role.Tab) { onSelect(index) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
                     ) {
                         TmusicIcon(item.icon, null, tint = color, size = 20.dp)
+                        Spacer(Modifier.height(3.dp))
+                        Text(item.label, style = TmusicType.MonoSmall, color = color, maxLines = 1)
                     }
-                    Spacer(Modifier.height(4.dp))
-                    Text(item.label, style = TmusicType.MonoSmall, color = color, maxLines = 1)
                 }
             }
         }
